@@ -17,15 +17,17 @@
   box-shadow: 0 4px 20px rgba(15, 18, 29, 0.03);
 }
 
-.card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(226, 88, 62, 0.4);
-  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.45), 0 0 20px rgba(226, 88, 62, 0.12);
-}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(226, 88, 62, 0.4);
+    box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.45), 0 0 20px rgba(226, 88, 62, 0.12);
+  }
 
-[data-theme="light"] .card:hover {
-  border-color: rgba(216, 79, 51, 0.35);
-  box-shadow: 0 14px 30px -10px rgba(15, 18, 29, 0.1), 0 0 20px rgba(216, 79, 51, 0.08);
+  [data-theme="light"] .card:hover {
+    border-color: rgba(216, 79, 51, 0.35);
+    box-shadow: 0 14px 30px -10px rgba(15, 18, 29, 0.1), 0 0 20px rgba(216, 79, 51, 0.08);
+  }
 }
 
 .thumbnailWrapper {
@@ -42,8 +44,10 @@
   transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.card:hover .thumbnail {
-  transform: scale(1.05);
+@media (hover: hover) {
+  .card:hover .thumbnail {
+    transform: scale(1.05);
+  }
 }
 
 .thumbnailPlaceholder {
@@ -214,12 +218,14 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .primaryBtn,
 .secondaryBtn {
   flex: 1;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -241,10 +247,12 @@
   box-shadow: 0 4px 12px rgba(226, 88, 62, 0.3);
 }
 
-.primaryBtn:hover {
-  background: #ea654c;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(226, 88, 62, 0.45);
+@media (hover: hover) {
+  .primaryBtn:hover {
+    background: #ea654c;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(226, 88, 62, 0.45);
+  }
 }
 
 .secondaryBtn {
@@ -263,6 +271,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
   background: rgba(239, 68, 68, 0.08);
@@ -284,6 +294,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
@@ -293,18 +305,19 @@
   transition: all 0.2s ease;
 }
 
-.actionIconBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .actionIconBtn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    transform: translateY(-1px);
+  }
 }
 
 .copiedToast {
   position: absolute;
-  bottom: 120%;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 115%;
+  right: 0;
   background: #10b981;
   color: #ffffff;
   font-size: 0.7rem;
@@ -315,6 +328,7 @@
   pointer-events: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   animation: fadeIn 0.2s ease;
+  z-index: 5;
 }
 
 /* Course Tags Row */
@@ -387,7 +401,16 @@
 
 @media (max-width: 768px) {
   .listContent {
-    padding: 14px;
+    padding: 14px 14px 10px 14px;
+  }
+
+  .listFooter {
+    width: 100%;
+    padding: 0 14px 14px 14px;
+  }
+
+  .listFooter .actions {
+    width: 100%;
   }
 }
 
@@ -429,6 +452,20 @@
 
 .listProgressWrap {
   width: 150px;
+}
+
+@media (max-width: 480px) {
+  .listProgressWrap {
+    width: 100%;
+  }
+
+  .content {
+    padding: 14px;
+  }
+
+  .actions {
+    gap: 6px;
+  }
 }
 
 @media (max-width: 768px) {

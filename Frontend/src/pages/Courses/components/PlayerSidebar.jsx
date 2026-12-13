@@ -320,12 +320,16 @@ const PlayerSidebar = ({
                 <div className={styles.itemMain}>
                   {!isReordering && (
                     isOwner ? (
-                      <button 
+                      <button
+                        type="button"
                         className={`${styles.checkCheckbox} ${vid.completed ? styles.checked : ''}`}
                         onClick={(e) => handleToggleWatched(e, vid._id)}
                         title={vid.completed ? "Mark as unwatched" : "Mark as watched"}
+                        aria-label={vid.completed ? "Mark as unwatched" : "Mark as watched"}
                       >
-                        {vid.completed ? '✓' : ''}
+                        <span className={styles.checkCheckboxVisual}>
+                          {vid.completed ? '✓' : ''}
+                        </span>
                       </button>
                     ) : (
                       <div className={styles.disabledCheckbox} title="Enroll to track progress">

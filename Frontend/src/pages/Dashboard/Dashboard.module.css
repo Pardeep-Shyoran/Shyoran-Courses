@@ -9,6 +9,18 @@
   font-family: var(--font-sans);
 }
 
+@media (max-width: 768px) {
+  .container {
+    padding: 5.25rem 14px 3rem 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 4.75rem 12px 2.5rem 12px;
+  }
+}
+
 /* Page Header */
 .header {
   position: relative;
@@ -49,6 +61,12 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.userGreeting > div:last-child {
+  min-width: 0;
 }
 
 .avatar {
@@ -77,12 +95,13 @@
 
 .greetingTitle {
   font-family: var(--font-sans);
-  font-size: 2.15rem;
+  font-size: clamp(1.45rem, 3.6vw, 2.15rem);
   font-weight: 750;
   color: var(--text-primary);
   margin: 0 0 4px 0;
   letter-spacing: -0.025em;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .gradientText {
@@ -371,7 +390,7 @@
 /* Split Columns */
 .dashboardSplit {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 30px;
 }
 
@@ -379,12 +398,14 @@
   display: flex;
   flex-direction: column;
   gap: 30px;
+  min-width: 0;
 }
 
 .dashboardRight {
   display: flex;
   flex-direction: column;
   gap: 30px;
+  min-width: 0;
 }
 
 /* Resume Learning Card */
@@ -654,6 +675,7 @@
   gap: 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   padding-bottom: 14px;
+  min-width: 0;
 }
 
 [data-theme="light"] .profileSummaryHeader {
@@ -674,18 +696,26 @@
   font-size: 1rem;
 }
 
+.profileSummaryInfo {
+  min-width: 0;
+  flex: 1;
+}
+
 .profileSummaryInfo h4 {
   font-family: var(--font-sans);
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 2px 0;
+  overflow-wrap: anywhere;
 }
 
 .profileSummaryInfo p {
   font-size: 0.775rem;
   color: var(--text-secondary);
   margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .profileInfoGrid {
@@ -836,6 +866,7 @@
 .filterTabs {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .filterTab {
@@ -921,7 +952,7 @@
 /* Courses Grid */
 .coursesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
 
@@ -1492,6 +1523,7 @@
   border: 1px solid var(--border-color);
   border-radius: 12px;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .toggleTitle {
@@ -1568,6 +1600,7 @@ input:checked + .slider:before {
   border-radius: 12px;
   gap: 16px;
   margin-top: 14px;
+  flex-wrap: wrap;
 }
 
 .dataExportBox h4 {
@@ -1654,10 +1687,10 @@ input:checked + .slider:before {
 
 @media (max-width: 1024px) {
   .dashboardSplit {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .profileLayoutGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1670,9 +1703,10 @@ input:checked + .slider:before {
   .headerActions {
     width: 100%;
   }
-  .btnPrimary {
+  .addCourseBtn {
     width: 100%;
     justify-content: center;
+    min-height: 44px;
   }
   .paneHeader {
     flex-direction: column;
@@ -1682,6 +1716,7 @@ input:checked + .slider:before {
   .actionBtnPrimary {
     width: 100%;
     justify-content: center;
+    min-height: 44px;
   }
   .toolbar {
     flex-direction: column;
@@ -1689,6 +1724,35 @@ input:checked + .slider:before {
   }
   .searchWrapper {
     max-width: 100%;
+  }
+  .searchInput,
+  .formInput,
+  .formTextarea,
+  .formSelect,
+  .todoInput {
+    font-size: 16px;
+  }
+  .tabBtn,
+  .filterTab,
+  .subTabBtn,
+  .btnTodoAdd,
+  .logoutBtn,
+  .exportBtn,
+  .saveProfileBtn,
+  .viewBadgesBtn,
+  .goalBtn {
+    min-height: 44px;
+  }
+  .btnTodoDelete {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .todoCheckboxContainer {
+    min-height: 44px;
+  }
+  .todoText {
+    white-space: normal;
+    word-break: break-word;
   }
   .resumeCard {
     flex-direction: column;
@@ -1699,6 +1763,32 @@ input:checked + .slider:before {
   }
   .resumeBtn {
     width: 100%;
+  }
+  .heatmapCardFull,
+  .todoCard {
+    padding: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  .tabBtn,
+  .filterTab,
+  .subTabBtn,
+  .btnTodoAdd,
+  .btnTodoDelete,
+  .todoCheckboxContainer,
+  .addCourseBtn,
+  .logoutBtn,
+  .exportBtn,
+  .goalBtn {
+    min-height: 44px;
+  }
+  .btnTodoDelete {
+    min-width: 44px;
+  }
+  .todoCheckbox {
+    width: 22px;
+    height: 22px;
   }
 }
 
@@ -1778,7 +1868,9 @@ input:checked + .slider:before {
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   padding-bottom: 5px;
+  max-width: 100%;
 }
 
 .heatmapRowLabels {
@@ -1804,15 +1896,54 @@ input:checked + .slider:before {
 .heatmapCell {
   width: 11px;
   height: 11px;
+  padding: 0;
+  border: none;
+  appearance: none;
+  display: block;
   border-radius: 2.5px;
   cursor: pointer;
   transition: transform 0.12s ease;
 }
 
-.heatmapCell:hover {
-  transform: scale(1.35);
+@media (hover: hover) {
+  .heatmapCell:hover {
+    transform: scale(1.35);
+    z-index: 10;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.heatmapCellSelected {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 1px;
   z-index: 10;
-  box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+}
+
+.heatmapReadout {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.heatmapReadoutClear {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 32px;
 }
 
 .heatmapCellPad {
@@ -2082,10 +2213,12 @@ input:checked + .slider:before {
 .todoForm {
   display: flex;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .todoInput {
-  flex: 1;
+  flex: 1 1 200px;
+  min-width: 0;
   padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
@@ -2245,6 +2378,8 @@ input:checked + .slider:before {
   padding: 24px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .checklistSplitRow {

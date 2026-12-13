@@ -48,6 +48,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   flex: 1;
 }
 
@@ -165,6 +167,7 @@
 }
 
 .rowAddBtn {
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 8px;
   background: var(--primary-color);
@@ -178,9 +181,11 @@
   font-family: var(--font-sans);
 }
 
-.rowAddBtn:hover:not(:disabled) {
-  background: #ea654c;
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .rowAddBtn:hover:not(:disabled) {
+    background: #ea654c;
+    transform: translateY(-1px);
+  }
 }
 
 .rowAddBtn:disabled {
@@ -278,8 +283,13 @@
   color: var(--text-tertiary);
   font-size: 0.95rem;
   cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 8px;
   transition: all 0.2s ease;
 }
 
@@ -313,6 +323,7 @@
 .actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 6px;
 }
@@ -321,7 +332,9 @@
 .secondaryBtn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-height: 44px;
   padding: 0.65rem 1.25rem;
   border-radius: 10px;
   font-size: 0.875rem;
@@ -338,10 +351,12 @@
   box-shadow: 0 4px 14px rgba(226, 88, 62, 0.35);
 }
 
-.primaryBtn:hover:not(:disabled) {
-  background: #ea654c;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(226, 88, 62, 0.5);
+@media (hover: hover) {
+  .primaryBtn:hover:not(:disabled) {
+    background: #ea654c;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(226, 88, 62, 0.5);
+  }
 }
 
 .primaryBtn:disabled {
@@ -373,5 +388,34 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .input,
+  .textarea,
+  .rowInput {
+    font-size: max(16px, 1rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .sectionCard {
+    padding: 1rem;
+  }
+
+  .customVideoItem {
+    flex-wrap: wrap;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions .primaryBtn,
+  .actions .secondaryBtn {
+    width: 100%;
+    justify-content: center;
   }
 }

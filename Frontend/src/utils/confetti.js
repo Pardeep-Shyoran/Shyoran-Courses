@@ -16,11 +16,33 @@ export function launchConfetti() {
   const ctx = canvas.getContext("2d");
   let width = (canvas.width = window.innerWidth);
   let height = (canvas.height = window.innerHeight);
+  let rafId = null;
+  let cleaned = false;
 
-  window.addEventListener("resize", () => {
+  const handleResize = () => {
     width = canvas.width = window.innerWidth;
     height = canvas.height = window.innerHeight;
-  });
+  };
+
+  function cleanup() {
+    if (cleaned) return;
+    cleaned = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    window.removeEventListener("resize", handleResize);
+    if (canvas.parentNode) {
+      canvas.parentNode.removeChild(canvas);
+    }
+  }
+
+  if (!ctx) {
+    cleanup();
+    return cleanup;
+  }
+
+  window.addEventListener("resize", handleResize);
 
   const colors = [
     "#FFD700", // Gold
@@ -62,13 +84,14 @@ export function launchConfetti() {
     }
   });
 
-  let startTime = Date.now();
+  const startTime = Date.now();
   const duration = 4000; // 4 seconds animation
 
   function animate() {
+    if (cleaned) return;
     const elapsed = Date.now() - startTime;
     if (elapsed > duration || particles.length === 0) {
-      document.body.removeChild(canvas);
+      cleanup();
       return;
     }
 
@@ -93,14 +116,15 @@ export function launchConfetti() {
       ctx.rotate(p.rotation);
       ctx.globalAlpha = p.opacity;
       ctx.fillStyle = p.color;
-      
+
       // Draw rectangular confetti piece
       ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
       ctx.restore();
     }
 
-    requestAnimationFrame(animate);
+    rafId = requestAnimationFrame(animate);
   }
 
   animate();
+  return cleanup;
 }

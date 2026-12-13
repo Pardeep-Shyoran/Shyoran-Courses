@@ -7,6 +7,18 @@
   overflow: visible;
 }
 
+@media (max-width: 768px) {
+  .container {
+    padding: 5.25rem 16px 3.5rem 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 4.75rem 12px 3rem 12px;
+  }
+}
+
 /* Header Section with Ambient Glow */
 .header {
   position: relative;
@@ -53,7 +65,7 @@
 
 .pageTitle {
   font-family: var(--font-sans);
-  font-size: 2.35rem;
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
   font-weight: 800;
   color: var(--text-primary);
   margin: 0;
@@ -81,6 +93,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
+  flex-wrap: wrap;
   flex-shrink: 0;
 }
 
@@ -150,6 +163,14 @@
   gap: 4px;
   z-index: 10;
   position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mainTabs::-webkit-scrollbar {
+  display: none;
 }
 
 [data-theme="light"] .mainTabs {
@@ -337,11 +358,13 @@
 .heroResumeInfo {
   flex: 1;
   min-width: 0;
+  width: 100%;
 }
 
 .heroResumeBadgeRow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 6px;
 }
@@ -422,11 +445,13 @@
 .heroResumeProgressRow {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
 }
 
 .heroProgressBarTrack {
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
   max-width: 320px;
   height: 6px;
   background: rgba(255, 255, 255, 0.08);
@@ -541,8 +566,8 @@
 
 .searchWrapper {
   position: relative;
-  flex: 1;
-  min-width: 240px;
+  flex: 1 1 220px;
+  min-width: 0;
   max-width: 360px;
 }
 
@@ -660,6 +685,7 @@
 .controlsGroup {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -831,7 +857,7 @@
 /* Courses Grid & List Containers */
 .coursesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 22px;
 }
 
@@ -1048,6 +1074,12 @@
   .actionBtns {
     width: 100%;
   }
+  .importBtn,
+  .createBtn {
+    flex: 1 1 140px;
+    justify-content: center;
+    min-height: 44px;
+  }
   .toolbarRow {
     flex-direction: column;
     align-items: stretch;
@@ -1055,11 +1087,97 @@
   .searchWrapper {
     max-width: 100%;
   }
+  .searchInput {
+    font-size: 16px;
+    padding-right: 48px;
+  }
+  .sortSelect {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .searchKeyHint {
+    display: none;
+  }
   .controlsGroup {
     width: 100%;
     justify-content: space-between;
   }
+  .mainTab,
+  .filterTab,
+  .heroResumeBtn,
+  .heroDismissBtn,
+  .addCourseTabBtn,
+  .primaryBtn,
+  .secondaryBtn,
+  .resetFiltersBtn {
+    min-height: 44px;
+  }
+  .clearSearchBtn,
+  .viewToggleBtn,
+  .heroDismissBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .addCourseContainer {
+    padding: 1.35rem;
+  }
   .addCourseTabs {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .mainTab {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+  }
+  .heroResumeBanner {
+    padding: 1rem;
+  }
+  .heroResumeTitle {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .heroResumeLesson {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+  .heroLessonTitle {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .heroResumeBtn {
+    flex: 1;
+    justify-content: center;
+  }
+  .metaRow {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+@media (pointer: coarse) {
+  .searchKeyHint {
+    display: none;
+  }
+  .mainTab,
+  .filterTab,
+  .heroResumeBtn,
+  .addCourseTabBtn,
+  .primaryBtn,
+  .secondaryBtn,
+  .resetFiltersBtn,
+  .importBtn,
+  .createBtn {
+    min-height: 44px;
+  }
+  .clearSearchBtn,
+  .viewToggleBtn,
+  .heroDismissBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .searchInput {
+    padding-right: 48px;
   }
 }

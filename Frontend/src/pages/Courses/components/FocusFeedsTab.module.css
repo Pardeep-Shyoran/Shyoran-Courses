@@ -81,7 +81,7 @@
 
 .heroTitle {
   font-family: var(--font-sans, sans-serif);
-  font-size: 1.85rem;
+  font-size: clamp(1.35rem, 4vw, 1.85rem);
   font-weight: 800;
   color: var(--text-primary, #ffffff);
   margin: 0 0 0.45rem 0;
@@ -547,6 +547,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
   background: rgba(226, 88, 62, 0.1);
   border: 1px solid rgba(226, 88, 62, 0.25);
   border-radius: 12px;
@@ -741,9 +743,9 @@
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   border-radius: 10px;
   padding: 0.35rem 0.75rem;
-  min-width: 220px;
+  min-width: 0;
   max-width: 320px;
-  flex: 1;
+  flex: 1 1 200px;
 }
 
 [data-theme="light"] .searchWrapper {
@@ -812,6 +814,7 @@
 .formatTabs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.3rem;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
@@ -942,7 +945,7 @@
    ========================================================================== */
 .feedGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 1.35rem;
 }
 
@@ -1254,6 +1257,7 @@
 .shelfFormatTabs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.3rem;
 }
 
@@ -1374,4 +1378,127 @@
   margin-top: 0.5rem;
   flex-wrap: wrap;
   justify-content: center;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .creatorCardUnsubBtn {
+    opacity: 1;
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .feedHero {
+    padding: 1.25rem;
+  }
+  .heroTitle {
+    font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+  }
+  .searchWrapper {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 180px;
+  }
+  .searchInput,
+  .categorySelectDropdown {
+    font-size: 16px;
+  }
+  .addChannelBtn,
+  .explorePresetsBtn,
+  .clearFilterBtn,
+  .categoryTab,
+  .formatTab,
+  .shortsShieldBtn,
+  .durationBtn,
+  .shelfFormatTab {
+    min-height: 44px;
+  }
+  .clearSearchBtn {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+  }
+  .channelShelf {
+    padding: 1rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .addChannelBtn,
+  .explorePresetsBtn,
+  .clearFilterBtn,
+  .categoryTab,
+  .formatTab,
+  .shortsShieldBtn,
+  .durationBtn,
+  .shelfFormatTab {
+    min-height: 44px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .creatorCardUnsubBtn {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    font-size: 0.85rem;
+  }
+  .addChannelBtn,
+  .explorePresetsBtn,
+  .clearFilterBtn,
+  .categoryTab,
+  .shelfFormatTab,
+  .clearSearchBtn {
+    min-height: 44px;
+  }
+  .clearSearchBtn {
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 768px) {
+  .feedHero {
+    padding: 1.25rem;
+  }
+  .searchWrapper {
+    max-width: 100%;
+  }
+  .searchInput,
+  .categorySelectDropdown {
+    font-size: 16px;
+  }
+  .channelShelf {
+    padding: 1rem;
+  }
+  .addChannelBtn,
+  .explorePresetsBtn,
+  .clearFilterBtn,
+  .categoryTab,
+  .shelfFormatTab {
+    min-height: 44px;
+  }
+  .creatorCardUnsubBtn {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .heroActions {
+    width: 100%;
+  }
+  .addChannelBtn,
+  .explorePresetsBtn {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
 }

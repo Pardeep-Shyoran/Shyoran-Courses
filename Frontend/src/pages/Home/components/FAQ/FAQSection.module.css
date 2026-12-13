@@ -74,6 +74,7 @@
 
 .accordionHeader {
   width: 100%;
+  min-height: 44px;
   padding: 1.35rem 1.65rem;
   background: none;
   border: none;
@@ -111,7 +112,7 @@
 }
 
 .open .accordionContent {
-  max-height: 250px;
+  max-height: 800px;
 }
 
 .contentInner {
@@ -143,10 +144,10 @@
 
 @media (max-width: 768px) {
   .faqSection {
-    padding: 5rem 1rem;
+    padding: 4.5rem 1rem;
   }
   .sectionHeader h2 {
-    font-size: 2.25rem;
+    font-size: 2.1rem;
   }
   .accordionHeader {
     padding: 1.15rem 1.25rem;
@@ -154,5 +155,25 @@
   }
   .contentInner {
     padding: 0 1.25rem 1.25rem 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .faqSection {
+    padding: 3.5rem 0.9rem;
+  }
+  .sectionHeader {
+    margin-bottom: 2.5rem;
+  }
+  .sectionHeader h2 {
+    font-size: 1.75rem;
+  }
+  .accordionHeader {
+    padding: 1rem;
+    gap: 0.75rem;
+    font-size: 0.92rem;
+  }
+  .contentInner {
+    padding: 0 1rem 1rem 1rem;
   }
 }

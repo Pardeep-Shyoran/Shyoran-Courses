@@ -43,7 +43,13 @@ const CourseCard = ({
         {/* Left Thumbnail */}
         <div className={styles.listThumbnailWrapper}>
           {course.thumbnail ? (
-            <img src={course.thumbnail} alt={course.title} className={styles.listThumbnail} />
+            <img
+              src={course.thumbnail}
+              alt={course.title}
+              className={styles.listThumbnail}
+              loading="lazy"
+              decoding="async"
+            />
           ) : (
             <div className={styles.thumbnailPlaceholder}>
               <span>📚</span>
@@ -195,7 +201,13 @@ const CourseCard = ({
     <div className={styles.card}>
       <div className={styles.thumbnailWrapper}>
         {course.thumbnail ? (
-          <img src={course.thumbnail} alt={course.title} className={styles.thumbnail} />
+          <img
+            src={course.thumbnail}
+            alt={course.title}
+            className={styles.thumbnail}
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <div className={styles.thumbnailPlaceholder}>
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

@@ -60,11 +60,13 @@
   position: relative;
 }
 
-.stepCard:hover {
-  background: rgba(18, 21, 38, 0.65);
-  border-color: rgba(226, 88, 62, 0.3);
-  transform: translateY(-4px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+@media (hover: hover) {
+  .stepCard:hover {
+    background: rgba(18, 21, 38, 0.65);
+    border-color: rgba(226, 88, 62, 0.3);
+    transform: translateY(-4px);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.3);
+  }
 }
 
 .stepHeader {
@@ -145,10 +147,56 @@
 
 @media (max-width: 768px) {
   .howItWorks {
-    padding: 5rem 1rem;
+    padding: 4.5rem 1rem;
   }
   
   .sectionHeader h2 {
-    font-size: 2.25rem;
+    font-size: 2.15rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .howItWorks {
+    padding: 3.5rem 0.9rem;
+  }
+
+  .sectionHeader {
+    margin-bottom: 2.5rem;
+  }
+
+  .sectionHeader h2 {
+    font-size: 1.75rem;
+  }
+
+  .stepCard {
+    padding: 1.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .howItWorks {
+    padding: 3.5rem 0.9rem;
+  }
+
+  .sectionHeader {
+    margin-bottom: 2.5rem;
+  }
+
+  .sectionHeader h2 {
+    font-size: 1.75rem;
+  }
+
+  .sectionHeader p {
+    font-size: 0.95rem;
+  }
+
+  .stepCard {
+    padding: 1.35rem;
+  }
+}
+
+@media (hover: none) {
+  .stepCard:hover {
+    transform: none;
   }
 }

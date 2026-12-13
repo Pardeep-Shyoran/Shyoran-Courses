@@ -74,10 +74,12 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.tallCard:hover {
-  transform: translateY(-4px);
-  border-color: rgba(226, 88, 62, 0.35);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+@media (hover: hover) {
+  .tallCard:hover {
+    transform: translateY(-4px);
+    border-color: rgba(226, 88, 62, 0.35);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  }
 }
 
 .tallCardImage {
@@ -148,10 +150,12 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.headerCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.38);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+@media (hover: hover) {
+  .headerCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.38);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+  }
 }
 
 .watermarkLetter {
@@ -197,6 +201,7 @@
 .ctaPillBtn {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   padding: 0.75rem 1.65rem;
   border-radius: 9999px;
   background: linear-gradient(135deg, #e2583e 0%, #cb462d 100%);
@@ -208,10 +213,12 @@
   transition: all 0.2s ease;
 }
 
-.ctaPillBtn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.1);
-  box-shadow: 0 8px 22px rgba(226, 88, 62, 0.45);
+@media (hover: hover) {
+  .ctaPillBtn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+    box-shadow: 0 8px 22px rgba(226, 88, 62, 0.45);
+  }
 }
 
 .ctaArrowBtn {
@@ -228,10 +235,12 @@
   background: rgba(226, 88, 62, 0.08);
 }
 
-.ctaArrowBtn:hover {
-  background: var(--primary-color);
-  color: #ffffff;
-  transform: translateY(-1px) rotate(45deg);
+@media (hover: hover) {
+  .ctaArrowBtn:hover {
+    background: var(--primary-color);
+    color: #ffffff;
+    transform: translateY(-1px) rotate(45deg);
+  }
 }
 
 .brandRow {
@@ -286,16 +295,20 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.statCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.35);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+@media (hover: hover) {
+  .statCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .statTop {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 1.5rem;
   position: relative;
   z-index: 2;
@@ -339,8 +352,10 @@
   transition: transform 0.3s ease;
 }
 
-.statCard:hover .passGraphic {
-  transform: rotate(0deg) scale(1.02);
+@media (hover: hover) {
+  .statCard:hover .passGraphic {
+    transform: rotate(0deg) scale(1.02);
+  }
 }
 
 .passHeader {
@@ -398,10 +413,12 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.aiCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.35);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+@media (hover: hover) {
+  .aiCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .aiCardImage {
@@ -524,10 +541,12 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.brandCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.38);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+@media (hover: hover) {
+  .brandCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.38);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+  }
 }
 
 .largeBrandLogo {
@@ -599,10 +618,12 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.deviceCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.35);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+@media (hover: hover) {
+  .deviceCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .deviceCardImage {
@@ -667,10 +688,12 @@
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
 }
 
-.vaultCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.35);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+@media (hover: hover) {
+  .vaultCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.35);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .vaultScene {
@@ -697,8 +720,10 @@
   transition: transform 0.3s ease;
 }
 
-.vaultCard:hover .vaultBox {
-  transform: rotate(0deg) scale(1.05);
+@media (hover: hover) {
+  .vaultCard:hover .vaultBox {
+    transform: rotate(0deg) scale(1.05);
+  }
 }
 
 .vaultFront {
@@ -999,13 +1024,122 @@
     grid-row: auto;
   }
 
+  .headerCard {
+    padding: 1.75rem 1.35rem;
+    min-height: auto;
+  }
+
+  .watermarkLetter {
+    font-size: 10rem;
+    top: -2rem;
+    right: 0.75rem;
+  }
+
   .headerHeadline {
     font-size: 1.85rem;
+  }
+
+  .statCard {
+    padding: 1.65rem 1.35rem;
+  }
+
+  .brandCard {
+    padding: 1.75rem 1.35rem;
+    min-height: auto;
   }
 
   .featurePillsRow {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .useCasesSection {
+    padding: 3.5rem 0.9rem 4rem 0.9rem;
+  }
+
+  .sectionHeader {
+    margin-bottom: 2.5rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+  }
+
+  .tallCard {
+    min-height: 420px;
+    border-radius: 22px;
+  }
+
+  .tallCardContent {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .tallCardTitle {
+    font-size: 1.75rem;
+  }
+
+  .headerCard {
+    padding: 1.5rem 1.15rem;
+    border-radius: 22px;
+  }
+
+  .headerHeadline {
+    font-size: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .watermarkLetter {
+    font-size: 7.5rem;
+    top: -1.25rem;
+    right: 0.5rem;
+  }
+
+  .statCard {
+    padding: 1.35rem 1.15rem;
+    border-radius: 22px;
+    min-height: 220px;
+  }
+
+  .statNumber {
+    font-size: 2.85rem;
+  }
+
+  .trustBadge {
+    text-align: left;
+  }
+
+  .glassHud {
+    width: calc(100% - 2rem);
+    max-width: 230px;
+    left: 1rem;
+    right: 1rem;
+    top: 1rem;
+    padding: 0.95rem;
+  }
+
+  .brandCard {
+    padding: 1.5rem 1.15rem;
+    border-radius: 22px;
+  }
+
+  .largeBrandLogo {
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .largeLogoLetter {
+    font-size: 2.25rem;
+  }
+
+  .largeLogoText {
+    font-size: 1.75rem;
+  }
+
+  .vaultCard {
+    padding: 1.35rem 1.15rem;
+    border-radius: 22px;
   }
 }

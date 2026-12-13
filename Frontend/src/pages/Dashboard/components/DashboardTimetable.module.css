@@ -505,8 +505,11 @@
   border-radius: 24px;
   width: 100%;
   max-width: 540px;
+  max-height: 90dvh;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -602,6 +605,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .presetLinkGroup {
@@ -643,6 +648,10 @@
   cursor: pointer;
   text-align: center;
   transition: all 0.2s ease;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .formDayChipSelected {
@@ -710,9 +719,91 @@
   
   .slotActionsColumn {
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
   }
   
   .formRow {
     grid-template-columns: 1fr;
+  }
+
+  .modalInput,
+  .modalSelect,
+  .modalTextarea {
+    font-size: 16px;
+  }
+
+  .btnAddSlot,
+  .btnToggleSlotCheck,
+  .btnCancel,
+  .btnSubmit {
+    min-height: 44px;
+  }
+
+  .btnSlotAction,
+  .modalCloseBtn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .presetLinkGroup button {
+    min-height: 36px;
+    padding: 4px 6px;
+  }
+}
+
+@media (max-width: 600px) {
+  .timetableHeaderCard {
+    padding: 16px;
+  }
+
+  .modalOverlay {
+    padding: 12px;
+  }
+
+  .modalHeader {
+    padding: 16px;
+  }
+
+  .modalForm {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .formDaysGrid {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+
+  .modalFooter {
+    flex-wrap: wrap;
+  }
+
+  .btnCancel,
+  .btnSubmit {
+    flex: 1 1 120px;
+  }
+}
+
+@media (pointer: coarse) {
+  .formDayChip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .btnAddSlot,
+  .btnToggleSlotCheck,
+  .btnSlotAction,
+  .modalCloseBtn,
+  .btnCancel,
+  .btnSubmit {
+    min-height: 44px;
+  }
+
+  .btnSlotAction,
+  .modalCloseBtn {
+    min-width: 44px;
   }
 }

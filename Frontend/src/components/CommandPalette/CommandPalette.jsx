@@ -4,6 +4,8 @@ import { getCourses } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import styles from './CommandPalette.module.css'
 
+const COURSES_FRESH_TTL_MS = 60000
+
 const CommandPalette = ({ isOpen, setIsOpen }) => {
   const { token } = useAuth()
   const [query, setQuery] = useState('')
@@ -12,11 +14,47 @@ const CommandPalette = ({ isOpen, setIsOpen }) => {
   const [loading, setLoading] = useState(false)
   const inputRef = useRef(null)
   const resultsContainerRef = useRef(null)
+  const lastFetchedAtRef = useRef(0)
+  const hasFetchedRef = useRef(false)
+  const lastTokenRef = useRef(null)
   const navigate = useNavigate()
 
-  // Fetch courses list for search index when opened
+  // Reset freshness when API cache is invalidated by mutations or logout
   useEffect(() => {
-    if (!isOpen || !token) return
+    const handleInvalidate = () => {
+      lastFetchedAtRef.current = 0
+      hasFetchedRef.current = false
+    }
+    window.addEventListener('api:cache-invalidated', handleInvalidate)
+    window.addEventListener('auth:logout', handleInvalidate)
+    return () => {
+      window.removeEventListener('api:cache-invalidated', handleInvalidate)
+      window.removeEventListener('auth:logout', handleInvalidate)
+    }
+  }, [])
+
+  // Fetch courses list for search index when opened, skipping when recently fetched
+  useEffect(() => {
+    if (!token) {
+      if (lastTokenRef.current !== null) {
+        lastTokenRef.current = null
+        hasFetchedRef.current = false
+        lastFetchedAtRef.current = 0
+        setCourses([])
+      }
+      return
+    }
+
+    if (!isOpen) return
+
+    const isSameSession = lastTokenRef.current === token
+    const isFresh =
+      isSameSession &&
+      hasFetchedRef.current &&
+      Date.now() - lastFetchedAtRef.current < COURSES_FRESH_TTL_MS
+
+    if (isFresh) return
+
     let isMounted = true
 
     const loadIndex = async () => {
@@ -25,6 +63,9 @@ const CommandPalette = ({ isOpen, setIsOpen }) => {
         const data = await getCourses()
         if (isMounted && Array.isArray(data)) {
           setCourses(data)
+          lastTokenRef.current = token
+          hasFetchedRef.current = true
+          lastFetchedAtRef.current = Date.now()
         }
       } catch (err) {
         console.error('Failed to load courses for command palette:', err)

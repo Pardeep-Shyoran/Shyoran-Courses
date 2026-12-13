@@ -1,10 +1,14 @@
-// Syllabus PDF exporter utility using jsPDF and jspdf-autotable
-import { jsPDF } from 'jspdf'
-import autoTable from 'jspdf-autotable'
+// Syllabus PDF exporter utility using lazy-loaded jsPDF and jspdf-autotable
 import { calculateCourseDurations } from './duration'
 
-export function exportCourseSyllabus(course) {
+export async function exportCourseSyllabus(course) {
   if (!course) return
+
+  const [{ jsPDF }, autoTableModule] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
+  const autoTable = autoTableModule.default || autoTableModule.autoTable
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -192,7 +196,7 @@ export function exportCourseSyllabus(course) {
         }
       }
     },
-    didDrawPage: (data) => {
+    didDrawPage: () => {
       // Footer page numbering
       const pageStr = `Page ${doc.internal.getNumberOfPages()}`
       doc.setFont('helvetica', 'normal')

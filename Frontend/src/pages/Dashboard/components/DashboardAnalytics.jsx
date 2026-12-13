@@ -12,6 +12,8 @@ const DashboardAnalytics = () => {
   // Interactive Controls
   const [velocityRange, setVelocityRange] = useState(7) // 7 or 14 days
   const [copiedTip, setCopiedTip] = useState(false)
+  const [inspectedDay, setInspectedDay] = useState(null)
+  const [inspectedHour, setInspectedHour] = useState(null)
 
   const fetchAnalyticsData = async () => {
     setLoading(true)
@@ -290,23 +292,42 @@ const DashboardAnalytics = () => {
         </div>
 
         <div className={styles.velocityChartWrapper}>
-          <div className={styles.barChartContainer}>
+          <div className={`${styles.barChartContainer} ${velocityRange === 14 ? styles.barChartContainer14 : ''}`}>
             {activeTrendList.map((dayItem, idx) => {
               const heightPercent = maxVelocityCount > 0 ? Math.round((dayItem.count / maxVelocityCount) * 100) : 0
               const isToday = idx === activeTrendList.length - 1
+              const readoutText = `${isToday ? 'Today' : dayItem.label}: ${dayItem.count} completed ${dayItem.count === 1 ? 'lesson' : 'lessons'}`
+              const isSelected = inspectedDay?.date === dayItem.date
 
               return (
-                <div 
-                  key={dayItem.date} 
-                  className={`${styles.barColumn} ${isToday ? styles.activeToday : ''}`}
+                <div
+                  key={dayItem.date}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={readoutText}
+                  aria-pressed={isSelected}
+                  className={`${styles.barColumn} ${isToday ? styles.activeToday : ''} ${isSelected ? styles.barColumnSelected : ''}`}
                   title={`${dayItem.label}: ${dayItem.count} completed lessons`}
+                  onClick={() =>
+                    setInspectedDay(prev =>
+                      prev?.date === dayItem.date ? null : { date: dayItem.date, text: readoutText }
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setInspectedDay(prev =>
+                        prev?.date === dayItem.date ? null : { date: dayItem.date, text: readoutText }
+                      )
+                    }
+                  }}
                 >
                   {dayItem.count > 0 && (
                     <span className={styles.barValue}>{dayItem.count}</span>
                   )}
                   <div className={styles.barTrack}>
-                    <div 
-                      className={styles.barFill} 
+                    <div
+                      className={styles.barFill}
                       style={{ height: `${Math.max(dayItem.count > 0 ? 15 : 0, heightPercent)}%` }}
                     ></div>
                   </div>
@@ -315,6 +336,9 @@ const DashboardAnalytics = () => {
               )
             })}
           </div>
+        </div>
+        <div className={styles.barInspectReadout} aria-live="polite">
+          <span>{inspectedDay ? inspectedDay.text : 'Tap any bar to inspect daily completions'}</span>
         </div>
       </div>
 
@@ -397,12 +421,32 @@ const DashboardAnalytics = () => {
                   else intensityClass = styles.lowIntensity
                 }
 
+                const hourLabel = `${hour}:00 - ${count} activity ${count === 1 ? 'event' : 'events'} recorded`
+                const isHourSelected = inspectedHour?.hour === hour
+
                 return (
-                  <div 
-                    key={hour} 
-                    className={`${styles.hourlyBar} ${intensityClass}`} 
+                  <div
+                    key={hour}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={hourLabel}
+                    aria-pressed={isHourSelected}
+                    className={`${styles.hourlyBar} ${intensityClass} ${isHourSelected ? styles.hourlyBarSelected : ''}`}
                     style={{ height: `${Math.max(8, hHeight)}%` }}
                     title={`${hour}:00 - ${count} activity events recorded`}
+                    onClick={() =>
+                      setInspectedHour(prev =>
+                        prev?.hour === hour ? null : { hour, text: hourLabel }
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setInspectedHour(prev =>
+                          prev?.hour === hour ? null : { hour, text: hourLabel }
+                        )
+                      }
+                    }}
                   ></div>
                 )
               })}
@@ -413,6 +457,9 @@ const DashboardAnalytics = () => {
               <span>12 PM</span>
               <span>6 PM</span>
               <span>11 PM</span>
+            </div>
+            <div className={styles.barInspectReadout} style={{ marginTop: '0.5rem' }} aria-live="polite">
+              <span>{inspectedHour ? inspectedHour.text : 'Tap any hour bar to inspect activity'}</span>
             </div>
           </div>
         </div>
