@@ -15,6 +15,9 @@ const StudyActivitySchema = new mongoose.Schema(
 // Optimize query for heatmap and streak extraction
 StudyActivitySchema.index({ user: 1, dateStr: 1 });
 
+// Optimize recent activity window queries for learning analytics
+StudyActivitySchema.index({ user: 1, timestamp: -1 });
+
 // Ensure unique entry per specific event on a given calendar date to prevent duplicate counts
 StudyActivitySchema.index({ user: 1, course: 1, type: 1, videoId: 1, dateStr: 1 }, { unique: true });
 

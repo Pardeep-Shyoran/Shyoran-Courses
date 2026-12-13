@@ -9,4 +9,6 @@ const TodoSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+TodoSchema.index({ user: 1, createdAt: -1 });
+
 export default mongoose.model("Todo", TodoSchema);

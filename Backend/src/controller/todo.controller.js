@@ -3,7 +3,7 @@ import Todo from "../models/todo.model.js";
 // Fetch all todos for the logged-in user
 export async function getTodos(req, res) {
   try {
-    const todos = await Todo.find({ user: req.user._id }).sort({ createdAt: -1 });
+    const todos = await Todo.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
     res.json(todos);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch todos", error: error.message });
@@ -31,7 +31,7 @@ export async function createTodo(req, res) {
 }
 
 // Toggle a todo item completed status
-export async function toggleTodo(req, res) {
+export async function toggleTodo(req, res, next) {
   try {
     const { id } = req.params;
     const todo = await Todo.findOne({ _id: id, user: req.user._id });
@@ -43,12 +43,13 @@ export async function toggleTodo(req, res) {
     await todo.save();
     res.json(todo);
   } catch (error) {
+    if (error?.name === "CastError" || error?.name === "ValidationError") return next(error);
     res.status(500).json({ message: "Failed to toggle todo status", error: error.message });
   }
 }
 
 // Delete a todo item
-export async function deleteTodo(req, res) {
+export async function deleteTodo(req, res, next) {
   try {
     const { id } = req.params;
     const todo = await Todo.findOneAndDelete({ _id: id, user: req.user._id });
@@ -57,6 +58,7 @@ export async function deleteTodo(req, res) {
     }
     res.json({ message: "Todo item deleted successfully", id });
   } catch (error) {
+    if (error?.name === "CastError" || error?.name === "ValidationError") return next(error);
     res.status(500).json({ message: "Failed to delete todo", error: error.message });
   }
 }

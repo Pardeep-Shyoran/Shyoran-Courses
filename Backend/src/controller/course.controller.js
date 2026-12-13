@@ -43,16 +43,29 @@ import { extractPlaylistId, scrapePlaylist, fetchVideoMeta } from "../utils/yout
 
 // Helper function to merge enrollment progress and notes into a course object
 function mergeEnrollmentProgress(course, enrollment, userId, user) {
+  const byVideoId = new Map();
+  const byYoutubeId = new Map();
+
+  for (const vp of enrollment.videoProgress || []) {
+    if (vp.videoId) {
+      byVideoId.set(vp.videoId.toString(), vp);
+    }
+    if (vp.youtubeId) {
+      byYoutubeId.set(vp.youtubeId, vp);
+    }
+  }
+
   const videos = (course.videos || []).map(video => {
-    const progress = (enrollment.videoProgress || []).find(vp => 
-      (vp.videoId && vp.videoId.toString() === video._id.toString()) ||
-      vp.youtubeId === video.youtubeId
-    );
+    const vidKey = video._id ? video._id.toString() : null;
+    const progress =
+      (vidKey && byVideoId.get(vidKey)) ||
+      (video.youtubeId && byYoutubeId.get(video.youtubeId)) ||
+      null;
     return {
       ...video,
-      completed: progress ? progress.completed : false,
-      watchedAt: progress ? progress.watchedAt : null,
-      notes: progress ? progress.notes : ""
+      completed: progress ? Boolean(progress.completed) : false,
+      watchedAt: progress ? (progress.watchedAt ?? null) : null,
+      notes: progress ? (progress.notes ?? "") : ""
     };
   });
 
@@ -73,54 +86,125 @@ function mergeEnrollmentProgress(course, enrollment, userId, user) {
   };
 }
 
+const COURSE_LIST_PROJECTION = "-notes -videos.notes -videos.description";
+
+function isClientMongoError(error) {
+  return error?.name === "CastError" || error?.name === "ValidationError";
+}
+
+async function recordVideoToggleSideEffects({
+  userId,
+  courseId,
+  videoId,
+  isCompletedNow,
+  isCourseFullyCompleted
+}) {
+  const dateStr = getISTDateStr();
+  const xpChange = isCompletedNow ? 10 : -10;
+
+  const activityPromise = isCompletedNow
+    ? StudyActivity.findOneAndUpdate(
+        { user: userId, course: courseId, type: "video_completed", videoId, dateStr },
+        { timestamp: new Date() },
+        { upsert: true, new: true }
+      )
+    : StudyActivity.deleteOne({ user: userId, course: courseId, type: "video_completed", videoId });
+
+  const xpPromise = (async () => {
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $inc: { xp: xpChange } },
+      { new: true, select: "xp" }
+    ).lean();
+    if (xpChange < 0 && updatedUser && updatedUser.xp < 0) {
+      await User.updateOne({ _id: userId, xp: { $lt: 0 } }, { $set: { xp: 0 } });
+    }
+  })();
+
+  const existingCertPromise = isCourseFullyCompleted
+    ? Certificate.findOne({ user: userId, course: courseId }).lean()
+    : Promise.resolve(null);
+
+  const [, , existingCert] = await Promise.all([
+    activityPromise,
+    xpPromise,
+    existingCertPromise
+  ]);
+
+  if (!isCourseFullyCompleted || existingCert) {
+    return null;
+  }
+
+  const randStr = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const timeStr = Date.now().toString().slice(-4);
+  const certificateId = `CERT-${randStr}-${timeStr}`;
+
+  const [earnedCertificate] = await Promise.all([
+    Certificate.create({
+      user: userId,
+      course: courseId,
+      certificateId,
+      completedAt: new Date(),
+      xpAwarded: 250
+    }),
+    User.findByIdAndUpdate(userId, { $inc: { xp: 250 } })
+  ]);
+
+  return earnedCertificate ? earnedCertificate.toObject() : null;
+}
+
 // Fetch all courses for the authenticated user
 export async function getCourses(req, res) {
   try {
     const userId = req.user._id;
+    const userIdStr = userId.toString();
 
-    // 1. Find all users who are admin or mentor
-    const publicUsers = await User.find({ role: { $in: ["admin", "mentor"] } }).select("_id");
-    const publicUserIds = publicUsers.map(u => u._id);
+    // Parallelize independent lookups with .lean() and lightweight projections
+    const [publicUsers, userOwnedCourses, enrollments] = await Promise.all([
+      User.find({ role: { $in: ["admin", "mentor"] } }).select("_id").lean(),
+      Course.find({ user: userId })
+        .select(COURSE_LIST_PROJECTION)
+        .populate("user", "name email role")
+        .lean(),
+      Enrollment.find({ user: userId })
+        .select("-notes -videoProgress.notes")
+        .populate({
+          path: "course",
+          select: COURSE_LIST_PROJECTION,
+          populate: {
+            path: "user",
+            select: "name email role"
+          }
+        })
+        .lean()
+    ]);
 
-    // 2. Find public courses
-    const publicCourses = await Course.find({ user: { $in: publicUserIds } })
-      .populate("user", "name email role")
-      .lean();
+    const otherPublicUserIds = publicUsers
+      .map(u => u._id)
+      .filter(id => id.toString() !== userIdStr);
 
-    // 3. Find custom/imported courses created by the user themselves
-    const userOwnedCourses = await Course.find({ user: userId })
-      .populate("user", "name email role")
-      .lean();
+    const publicCourses = otherPublicUserIds.length > 0
+      ? await Course.find({ user: { $in: otherPublicUserIds } })
+          .select(COURSE_LIST_PROJECTION)
+          .populate("user", "name email role")
+          .lean()
+      : [];
 
-    // 4. Find all enrollments of the user
-    const enrollments = await Enrollment.find({ user: userId })
-      .populate({
-        path: "course",
-        populate: {
-          path: "user",
-          select: "name email role"
-        }
+    // Construct virtual courses from enrollments
+    const enrolledCourses = enrollments
+      .map(enrollment => {
+        if (!enrollment.course) return null;
+        return mergeEnrollmentProgress(enrollment.course, enrollment, userId, req.user);
       })
-      .lean();
-
-    // 5. Construct virtual courses from enrollments
-    const enrolledCourses = enrollments.map(enrollment => {
-      if (!enrollment.course) return null;
-      return mergeEnrollmentProgress(enrollment.course, enrollment, userId, req.user);
-    }).filter(Boolean);
+      .filter(Boolean);
 
     // Deduplicate and combine courses
     const result = [];
-    const seenExplore = new Set();
     const seenLibrary = new Set();
 
-    // Add public courses for Explore Catalog
+    // Add public courses for Explore Catalog (already filtered out userId above)
     for (const c of publicCourses) {
-      const creatorId = c.user?._id?.toString() || c.user?.toString();
-      if (creatorId !== userId.toString()) {
-        result.push(c);
-        seenExplore.add(c._id.toString());
-      }
+      result.push(c);
     }
 
     // Add user owned courses (custom courses) for My Library
@@ -144,18 +228,19 @@ export async function getCourses(req, res) {
 }
 
 // Fetch a single course by ID
-export async function getCourseById(req, res) {
+export async function getCourseById(req, res, next) {
   try {
     const courseId = req.params.id;
-    const course = await Course.findById(courseId).populate("user", "name email role").lean();
+    const userId = req.user._id;
+
+    const [course, enrollment] = await Promise.all([
+      Course.findById(courseId).populate("user", "name email role").lean(),
+      Enrollment.findOne({ user: userId, course: courseId }).lean()
+    ]);
+
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
     }
-
-    const userId = req.user._id;
-
-    // Check if the user is enrolled in this course
-    const enrollment = await Enrollment.findOne({ user: userId, course: courseId }).lean();
 
     if (enrollment) {
       const mergedCourse = mergeEnrollmentProgress(course, enrollment, userId, req.user);
@@ -172,6 +257,7 @@ export async function getCourseById(req, res) {
 
     res.json(course);
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to retrieve course details", error: error.message });
   }
 }
@@ -225,7 +311,7 @@ export async function importPlaylistPreview(req, res) {
 }
 
 // Update general course details (title, description, tags, notes)
-export async function updateCourse(req, res) {
+export async function updateCourse(req, res, next) {
   try {
     const { title, description, tags, notes, videos } = req.body;
     // Settings changes are restricted to the creator/owner of the course
@@ -244,12 +330,13 @@ export async function updateCourse(req, res) {
     await course.save();
     res.json(course);
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to update course", error: error.message });
   }
 }
 
 // Delete a course
-export async function deleteCourse(req, res) {
+export async function deleteCourse(req, res, next) {
   try {
     const courseId = req.params.id;
     const userId = req.user._id;
@@ -267,31 +354,35 @@ export async function deleteCourse(req, res) {
     }
     res.json({ message: "Course successfully deleted", id: courseId });
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to delete course", error: error.message });
   }
 }
 
 // Toggle completion status of a video in a course
-export async function toggleVideoCompleted(req, res) {
+export async function toggleVideoCompleted(req, res, next) {
   try {
     const { id: courseId, videoId } = req.params;
     const userId = req.user._id;
 
-    // 1. Check if user is enrolled
-    let enrollment = await Enrollment.findOne({ user: userId, course: courseId });
+    // Parallelize initial enrollment & course lookups
+    const [enrollment, courseDoc] = await Promise.all([
+      Enrollment.findOne({ user: userId, course: courseId }),
+      Course.findById(courseId).populate("user", "name email role")
+    ]);
 
     if (enrollment) {
-      const course = await Course.findById(courseId).populate("user", "name email role").lean();
-      if (!course) {
+      if (!courseDoc) {
         return res.status(404).json({ message: "Course not found" });
       }
 
+      const course = courseDoc.toObject();
       const video = (course.videos || []).find(v => v._id.toString() === videoId);
       if (!video) {
         return res.status(404).json({ message: "Video not found in this course" });
       }
 
-      let vp = (enrollment.videoProgress || []).find(p => p.videoId.toString() === videoId);
+      const vp = (enrollment.videoProgress || []).find(p => p.videoId.toString() === videoId);
       let isCompletedNow = false;
       if (vp) {
         vp.completed = !vp.completed;
@@ -310,65 +401,32 @@ export async function toggleVideoCompleted(req, res) {
 
       await enrollment.save();
 
-      // Log study activity
-      const dateStr = getISTDateStr();
-      if (isCompletedNow) {
-        await StudyActivity.findOneAndUpdate(
-          { user: userId, course: courseId, type: "video_completed", videoId, dateStr },
-          { timestamp: new Date() },
-          { upsert: true, new: true }
-        );
-      } else {
-        await StudyActivity.deleteOne({ user: userId, course: courseId, type: "video_completed", videoId });
-      }
-
-      // Award/deduct XP (+10 / -10)
-      const xpChange = isCompletedNow ? 10 : -10;
-      await User.findByIdAndUpdate(userId, { $inc: { xp: xpChange } });
-      await User.findOneAndUpdate({ _id: userId, xp: { $lt: 0 } }, { xp: 0 });
-
-      // Check if course is 100% completed
       const totalVideos = (course.videos || []).length;
-      const completedVideos = (enrollment.videoProgress || []).filter(vp => vp.completed).length;
+      const completedVideos = (enrollment.videoProgress || []).filter(p => p.completed).length;
       const isCourseFullyCompleted = totalVideos > 0 && completedVideos === totalVideos;
 
-      let earnedCertificate = null;
-      if (isCourseFullyCompleted) {
-        const existingCert = await Certificate.findOne({ user: userId, course: courseId });
-        if (!existingCert) {
-          const randStr = Math.random().toString(36).substring(2, 8).toUpperCase();
-          const timeStr = Date.now().toString().slice(-4);
-          const certificateId = `CERT-${randStr}-${timeStr}`;
-
-          earnedCertificate = await Certificate.create({
-            user: userId,
-            course: courseId,
-            certificateId,
-            completedAt: new Date(),
-            xpAwarded: 250
-          });
-
-          await User.findByIdAndUpdate(userId, { $inc: { xp: 250 } });
-        }
-      }
+      const earnedCertificate = await recordVideoToggleSideEffects({
+        userId,
+        courseId,
+        videoId,
+        isCompletedNow,
+        isCourseFullyCompleted
+      });
 
       const mergedCourse = mergeEnrollmentProgress(course, enrollment.toObject(), userId, req.user);
-      
-      const responseData = {
+      return res.json({
         ...mergedCourse,
-        earnedCertificate: earnedCertificate ? earnedCertificate.toObject() : null
-      };
-
-      return res.json(responseData);
+        earnedCertificate
+      });
     }
 
-    // 2. If not enrolled, check if owner
-    const course = await Course.findOne({ _id: courseId, user: userId });
-    if (!course) {
+    // Not enrolled: verify user owns the course
+    const ownerId = courseDoc?.user?._id?.toString() || courseDoc?.user?.toString();
+    if (!courseDoc || ownerId !== userId.toString()) {
       return res.status(404).json({ message: "Course not found or unauthorized" });
     }
 
-    const video = course.videos.id(videoId);
+    const video = courseDoc.videos.id(videoId);
     if (!video) {
       return res.status(404).json({ message: "Video not found in this course" });
     }
@@ -377,85 +435,73 @@ export async function toggleVideoCompleted(req, res) {
     video.watchedAt = video.completed ? new Date() : null;
     const isCompletedNow = video.completed;
 
-    await course.save();
+    // Preserve populated user object across save() to avoid redundant Course.findById query
+    const populatedUser = courseDoc.user && courseDoc.user._id
+      ? {
+          _id: courseDoc.user._id,
+          name: courseDoc.user.name,
+          email: courseDoc.user.email,
+          role: courseDoc.user.role
+        }
+      : {
+          _id: req.user._id,
+          name: req.user.name,
+          email: req.user.email,
+          role: req.user.role
+        };
 
-    // Log study activity
-    const dateStr = getISTDateStr();
-    if (isCompletedNow) {
-      await StudyActivity.findOneAndUpdate(
-        { user: userId, course: courseId, type: "video_completed", videoId, dateStr },
-        { timestamp: new Date() },
-        { upsert: true, new: true }
-      );
-    } else {
-      await StudyActivity.deleteOne({ user: userId, course: courseId, type: "video_completed", videoId });
-    }
+    await courseDoc.save();
 
-    // Award/deduct XP (+10 / -10)
-    const xpChange = isCompletedNow ? 10 : -10;
-    await User.findByIdAndUpdate(userId, { $inc: { xp: xpChange } });
-    await User.findOneAndUpdate({ _id: userId, xp: { $lt: 0 } }, { xp: 0 });
-
-    // Check if course is 100% completed
-    const totalVideos = (course.videos || []).length;
-    const completedVideos = (course.videos || []).filter(v => v.completed).length;
+    const totalVideos = (courseDoc.videos || []).length;
+    const completedVideos = (courseDoc.videos || []).filter(v => v.completed).length;
     const isCourseFullyCompleted = totalVideos > 0 && completedVideos === totalVideos;
 
-    let earnedCertificate = null;
-    if (isCourseFullyCompleted) {
-      const existingCert = await Certificate.findOne({ user: userId, course: courseId });
-      if (!existingCert) {
-        const randStr = Math.random().toString(36).substring(2, 8).toUpperCase();
-        const timeStr = Date.now().toString().slice(-4);
-        const certificateId = `CERT-${randStr}-${timeStr}`;
+    const earnedCertificate = await recordVideoToggleSideEffects({
+      userId,
+      courseId,
+      videoId,
+      isCompletedNow,
+      isCourseFullyCompleted
+    });
 
-        earnedCertificate = await Certificate.create({
-          user: userId,
-          course: courseId,
-          certificateId,
-          completedAt: new Date(),
-          xpAwarded: 250
-        });
+    const courseObj = courseDoc.toObject();
+    courseObj.user = populatedUser;
 
-        await User.findByIdAndUpdate(userId, { $inc: { xp: 250 } });
-      }
-    }
-
-    const populatedCourse = await Course.findById(courseId).populate("user", "name email role");
-    
-    const responseData = {
-      ...populatedCourse.toObject(),
-      earnedCertificate: earnedCertificate ? earnedCertificate.toObject() : null
-    };
-
-    res.json(responseData);
+    res.json({
+      ...courseObj,
+      earnedCertificate
+    });
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to toggle video status", error: error.message });
   }
 }
 
 // Update notes for a specific video in a course
-export async function updateVideoNotes(req, res) {
+export async function updateVideoNotes(req, res, next) {
   try {
     const { id: courseId, videoId } = req.params;
     const { notes } = req.body;
     const userId = req.user._id;
 
-    // 1. Check if user is enrolled
-    let enrollment = await Enrollment.findOne({ user: userId, course: courseId });
+    // Parallelize initial enrollment & course lookups
+    const [enrollment, courseDoc] = await Promise.all([
+      Enrollment.findOne({ user: userId, course: courseId }),
+      Course.findById(courseId).populate("user", "name email role")
+    ]);
 
     if (enrollment) {
-      const course = await Course.findById(courseId).populate("user", "name email role").lean();
-      if (!course) {
+      if (!courseDoc) {
         return res.status(404).json({ message: "Course not found" });
       }
 
+      const course = courseDoc.toObject();
       const video = (course.videos || []).find(v => v._id.toString() === videoId);
       if (!video) {
         return res.status(404).json({ message: "Video not found in this course" });
       }
 
-      let vp = (enrollment.videoProgress || []).find(p => p.videoId.toString() === videoId);
+      const vp = (enrollment.videoProgress || []).find(p => p.videoId.toString() === videoId);
       if (vp) {
         vp.notes = notes || "";
       } else {
@@ -484,19 +530,33 @@ export async function updateVideoNotes(req, res) {
       return res.json(mergedCourse);
     }
 
-    // 2. If not enrolled, check if owner
-    const course = await Course.findOne({ _id: courseId, user: userId });
-    if (!course) {
+    // Not enrolled: verify user owns the course
+    const ownerId = courseDoc?.user?._id?.toString() || courseDoc?.user?.toString();
+    if (!courseDoc || ownerId !== userId.toString()) {
       return res.status(404).json({ message: "Course not found or unauthorized" });
     }
 
-    const video = course.videos.id(videoId);
+    const video = courseDoc.videos.id(videoId);
     if (!video) {
       return res.status(404).json({ message: "Video not found in this course" });
     }
 
+    const populatedUser = courseDoc.user && courseDoc.user._id
+      ? {
+          _id: courseDoc.user._id,
+          name: courseDoc.user.name,
+          email: courseDoc.user.email,
+          role: courseDoc.user.role
+        }
+      : {
+          _id: req.user._id,
+          name: req.user.name,
+          email: req.user.email,
+          role: req.user.role
+        };
+
     video.notes = notes || "";
-    await course.save();
+    await courseDoc.save();
 
     // Log study activity
     if (notes && notes.trim().length > 0) {
@@ -508,9 +568,11 @@ export async function updateVideoNotes(req, res) {
       );
     }
 
-    const populatedCourse = await Course.findById(courseId).populate("user", "name email role");
-    res.json(populatedCourse);
+    const courseObj = courseDoc.toObject();
+    courseObj.user = populatedUser;
+    res.json(courseObj);
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to update video notes", error: error.message });
   }
 }
@@ -518,12 +580,16 @@ export async function updateVideoNotes(req, res) {
 // Fetch public courses (accessible by guest users)
 export async function getPublicCourses(req, res) {
   try {
-    const publicUsers = await User.find({ role: { $in: ["admin", "mentor"] } }).select("_id");
+    const publicUsers = await User.find({ role: { $in: ["admin", "mentor"] } }).select("_id").lean();
     const publicUserIds = publicUsers.map(u => u._id);
 
-    const courses = await Course.find({ user: { $in: publicUserIds } })
-      .populate("user", "name email role")
-      .sort({ updatedAt: -1 });
+    const courses = publicUserIds.length > 0
+      ? await Course.find({ user: { $in: publicUserIds } })
+          .select(COURSE_LIST_PROJECTION)
+          .populate("user", "name email role")
+          .sort({ updatedAt: -1 })
+          .lean()
+      : [];
 
     res.json(courses);
   } catch (error) {
@@ -532,12 +598,16 @@ export async function getPublicCourses(req, res) {
 }
 
 // Enroll a student in a public course
-export async function enrollCourse(req, res) {
+export async function enrollCourse(req, res, next) {
   try {
     const courseId = req.params.id;
     const userId = req.user._id;
 
-    const originalCourse = await Course.findById(courseId).populate("user").lean();
+    const [originalCourse, existingEnrollment] = await Promise.all([
+      Course.findById(courseId).populate("user", "name email role").lean(),
+      Enrollment.findOne({ user: userId, course: courseId }).lean()
+    ]);
+
     if (!originalCourse) {
       return res.status(404).json({ message: "Course not found" });
     }
@@ -551,11 +621,8 @@ export async function enrollCourse(req, res) {
       return res.status(403).json({ message: "Only courses created by mentors or admins can be enrolled" });
     }
 
-    // Check if already enrolled
-    let enrollment = await Enrollment.findOne({ user: userId, course: courseId });
-
-    if (enrollment) {
-      const enrolledCourse = mergeEnrollmentProgress(originalCourse, enrollment.toObject(), userId, req.user);
+    if (existingEnrollment) {
+      const enrolledCourse = mergeEnrollmentProgress(originalCourse, existingEnrollment, userId, req.user);
       return res.status(200).json({
         message: "Already enrolled",
         course: enrolledCourse,
@@ -564,7 +631,7 @@ export async function enrollCourse(req, res) {
     }
 
     // Create new enrollment
-    enrollment = new Enrollment({
+    const enrollment = new Enrollment({
       user: userId,
       course: courseId,
       videoProgress: []
@@ -578,17 +645,22 @@ export async function enrollCourse(req, res) {
       course: enrolledCourse
     });
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to enroll in course", error: error.message });
   }
 }
 
 // Refresh/sync the course's playlist videos from YouTube
-export async function refreshCoursePlaylist(req, res) {
+export async function refreshCoursePlaylist(req, res, next) {
   try {
     const courseId = req.params.id;
     const userId = req.user._id;
 
-    const course = await Course.findById(courseId);
+    const [course, enrollment] = await Promise.all([
+      Course.findById(courseId).populate("user", "name email role"),
+      Enrollment.findOne({ user: userId, course: courseId }).lean()
+    ]);
+
     if (!course) {
       return res.status(404).json({ message: "Course not found" });
     }
@@ -597,8 +669,8 @@ export async function refreshCoursePlaylist(req, res) {
       return res.status(400).json({ message: "This course is not linked to a YouTube playlist" });
     }
 
-    const isOwner = course.user.toString() === userId.toString();
-    const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
+    const ownerId = course.user?._id?.toString() || course.user?.toString();
+    const isOwner = ownerId === userId.toString();
 
     if (!isOwner && !enrollment) {
       return res.status(403).json({ message: "Unauthorized to refresh this course" });
@@ -642,6 +714,20 @@ export async function refreshCoursePlaylist(req, res) {
       }
     }
 
+    const populatedUser = course.user && course.user._id
+      ? {
+          _id: course.user._id,
+          name: course.user.name,
+          email: course.user.email,
+          role: course.user.role
+        }
+      : {
+          _id: req.user._id,
+          name: req.user.name,
+          email: req.user.email,
+          role: req.user.role
+        };
+
     // Update course level details if scraped and sync videos array
     if (scrapedData.title) course.title = scrapedData.title;
     if (scrapedData.description) course.description = scrapedData.description;
@@ -650,16 +736,17 @@ export async function refreshCoursePlaylist(req, res) {
 
     await course.save();
 
-    // Fetch the updated populated/merged course model to return to frontend
-    const freshCourse = await Course.findById(courseId).populate("user", "name email role").lean();
+    const freshCourse = course.toObject();
+    freshCourse.user = populatedUser;
 
     if (enrollment) {
-      const mergedCourse = mergeEnrollmentProgress(freshCourse, enrollment.toObject(), userId, req.user);
+      const mergedCourse = mergeEnrollmentProgress(freshCourse, enrollment, userId, req.user);
       return res.json(mergedCourse);
     }
 
     res.json(freshCourse);
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     res.status(500).json({ message: "Failed to refresh playlist", error: error.message });
   }
 }
@@ -671,39 +758,49 @@ export async function getStudyTrackerStats(req, res) {
     const userId = req.user._id;
     const clientTodayStr = req.query.today || getISTDateStr();
 
-    // 1. Dynamic backfill if user has 0 activities but has completed videos
-    const count = await StudyActivity.countDocuments({ user: userId });
-    if (count === 0) {
-      const enrollments = await Enrollment.find({ user: userId });
+    // 1. Fetch activities directly first (avoids an extra countDocuments query for active users)
+    let activities = await StudyActivity.find({ user: userId })
+      .select("dateStr timestamp")
+      .sort({ timestamp: 1 })
+      .lean();
+
+    // 2. Dynamic backfill only if user has 0 activities
+    if (activities.length === 0) {
+      const [enrollments, ownedCourses] = await Promise.all([
+        Enrollment.find({ user: userId })
+          .select("course videoProgress.completed videoProgress.watchedAt videoProgress.videoId")
+          .lean(),
+        Course.find({ user: userId })
+          .select("videos._id videos.completed videos.watchedAt")
+          .lean()
+      ]);
+
       const activitiesToCreate = [];
 
       for (const enrollment of enrollments) {
         for (const vp of enrollment.videoProgress || []) {
           if (vp.completed && vp.watchedAt) {
-            const dateStr = getISTDateStr(vp.watchedAt);
             activitiesToCreate.push({
               user: userId,
               course: enrollment.course,
               type: "video_completed",
               videoId: vp.videoId,
-              dateStr,
+              dateStr: getISTDateStr(vp.watchedAt),
               timestamp: vp.watchedAt
             });
           }
         }
       }
 
-      const ownedCourses = await Course.find({ user: userId });
       for (const course of ownedCourses) {
         for (const video of course.videos || []) {
           if (video.completed && video.watchedAt) {
-            const dateStr = getISTDateStr(video.watchedAt);
             activitiesToCreate.push({
               user: userId,
               course: course._id,
               type: "video_completed",
               videoId: video._id,
-              dateStr,
+              dateStr: getISTDateStr(video.watchedAt),
               timestamp: video.watchedAt
             });
           }
@@ -716,11 +813,12 @@ export async function getStudyTrackerStats(req, res) {
         } catch (err) {
           // Ignore duplicates
         }
+        activities = await StudyActivity.find({ user: userId })
+          .select("dateStr timestamp")
+          .sort({ timestamp: 1 })
+          .lean();
       }
     }
-
-    // 2. Fetch all activities for user
-    const activities = await StudyActivity.find({ user: userId }).sort({ timestamp: 1 }).lean();
 
     // 3. Compute counts by date
     const dateCounts = {};

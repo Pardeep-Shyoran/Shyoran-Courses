@@ -20,19 +20,28 @@ export async function getLearningAnalytics(req, res) {
   try {
     const userId = req.user._id;
 
-    // 1. Fetch user data for study goals
-    const user = await User.findById(userId).lean();
-    const dailyGoal = user?.dailyGoal || 30; // target in minutes or goal index
-
-    // 2. Fetch study activity for the last 14 days
+    // 1. Fetch user goals, 14-day activities, and course/enrollment progress in parallel
     const fourteenDaysAgo = new Date();
     fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
     fourteenDaysAgo.setHours(0, 0, 0, 0);
 
-    const activities = await StudyActivity.find({
-      user: userId,
-      timestamp: { $gte: fourteenDaysAgo }
-    }).sort({ timestamp: 1 }).lean();
+    const [user, activities, createdCourses, enrollments] = await Promise.all([
+      User.findById(userId).select("dailyGoal").lean(),
+      StudyActivity.find({
+        user: userId,
+        timestamp: { $gte: fourteenDaysAgo }
+      })
+        .select("dateStr timestamp")
+        .sort({ timestamp: 1 })
+        .lean(),
+      Course.find({ user: userId }).select("tags videos.completed").lean(),
+      Enrollment.find({ user: userId })
+        .select("course videoProgress.completed")
+        .populate("course", "tags")
+        .lean()
+    ]);
+
+    const dailyGoal = user?.dailyGoal || 30; // target in minutes or goal index
 
     // 3. Calculate 14-day daily velocity breakdown
     const dailyVelocityMap = {};
@@ -96,9 +105,7 @@ export async function getLearningAnalytics(req, res) {
     timeSlots.sort((a, b) => b.count - a.count);
     const peakTimeSlot = timeSlots[0].count > 0 ? timeSlots[0].name : "Evening (6 PM - 12 AM)";
 
-    // 4. Fetch Course & Category distribution
-    const createdCourses = await Course.find({ user: userId }).lean();
-    const enrollments = await Enrollment.find({ user: userId }).populate("course").lean();
+    // 4. Compute Course & Category distribution (data already fetched in parallel above)
 
     const categoryMap = {};
     let totalCompletedVideos = 0;
@@ -173,17 +180,23 @@ export async function getAIInsights(req, res) {
   try {
     const userId = req.user._id;
 
-    // Fetch quick summary analytics data
+    // Fetch quick summary analytics data in parallel with minimal projections
     const fourteenDaysAgo = new Date();
     fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
 
-    const activities = await StudyActivity.find({
-      user: userId,
-      timestamp: { $gte: fourteenDaysAgo }
-    }).lean();
-
-    const createdCourses = await Course.find({ user: userId }).lean();
-    const enrollments = await Enrollment.find({ user: userId }).populate("course").lean();
+    const [activities, createdCourses, enrollments] = await Promise.all([
+      StudyActivity.find({
+        user: userId,
+        timestamp: { $gte: fourteenDaysAgo }
+      })
+        .select("dateStr timestamp")
+        .lean(),
+      Course.find({ user: userId }).select("tags").lean(),
+      Enrollment.find({ user: userId })
+        .select("course")
+        .populate("course", "tags")
+        .lean()
+    ]);
 
     // Quick calculations
     const last7DaysDate = getDateNDaysAgo(7);

@@ -4,6 +4,45 @@ import { resolveChannel, fetchLatestChannelVideos, detectVideoFormat, CURATED_ST
 
 // Cache duration before refreshing channel video feed: 20 minutes
 const CACHE_TTL_MS = 20 * 60 * 1000;
+const inFlightChannelSyncs = new Map();
+
+function isClientMongoError(error) {
+  return error?.name === "CastError" || error?.name === "ValidationError";
+}
+
+/**
+ * Synchronize a single channel's latest videos from YouTube and persist to MongoDB.
+ * Deduplicates concurrent syncs for the same channel document.
+ */
+export function syncChannel(ch) {
+  const key = ch._id.toString();
+  if (inFlightChannelSyncs.has(key)) {
+    return inFlightChannelSyncs.get(key);
+  }
+
+  const promise = (async () => {
+    try {
+      const uploadsPlaylist = ch.uploadsPlaylist || `UU${ch.channelId.slice(2)}`;
+      const videos = await fetchLatestChannelVideos(ch.channelId, uploadsPlaylist, 25);
+      if (videos.length > 0) {
+        const syncedAt = new Date();
+        ch.cachedVideos = videos;
+        ch.lastSyncedAt = syncedAt;
+        await Channel.updateOne(
+          { _id: ch._id },
+          { $set: { cachedVideos: videos, lastSyncedAt: syncedAt } }
+        );
+      }
+    } catch (err) {
+      console.warn(`Feed sync warning for ${ch.channelTitle}:`, err.message);
+    } finally {
+      inFlightChannelSyncs.delete(key);
+    }
+  })();
+
+  inFlightChannelSyncs.set(key, promise);
+  return promise;
+}
 
 export const VALID_CATEGORIES = [
   "motivation",
@@ -90,7 +129,7 @@ export async function addChannel(req, res) {
 }
 
 // 3. Delete a channel subscription
-export async function deleteChannel(req, res) {
+export async function deleteChannel(req, res, next) {
   try {
     const userId = req.user._id;
     const { id } = req.params;
@@ -106,13 +145,14 @@ export async function deleteChannel(req, res) {
       id
     });
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     console.error("deleteChannel error:", error);
     res.status(500).json({ message: error.message || "Failed to delete channel" });
   }
 }
 
 // 4. Update channel (category, pin status, or custom alias)
-export async function updateChannel(req, res) {
+export async function updateChannel(req, res, next) {
   try {
     const userId = req.user._id;
     const { id } = req.params;
@@ -145,6 +185,7 @@ export async function updateChannel(req, res) {
       channel
     });
   } catch (error) {
+    if (isClientMongoError(error)) return next(error);
     console.error("updateChannel error:", error);
     res.status(500).json({ message: error.message || "Failed to update channel" });
   }
@@ -163,7 +204,7 @@ export async function getAggregatedFeed(req, res) {
       query.category = category;
     }
 
-    const channels = await Channel.find(query);
+    const channels = await Channel.find(query).lean();
     if (channels.length === 0) {
       return res.json({
         success: true,
@@ -174,34 +215,22 @@ export async function getAggregatedFeed(req, res) {
     }
 
     const now = Date.now();
-    const refreshPromises = [];
+    const blockingSyncPromises = [];
 
-    // Background or on-demand cache refresh for stale channels (> 20 mins)
+    // Stale-while-revalidate: block synchronously only for empty channels; refresh stale channels in background
     for (const ch of channels) {
-      const isStale = !ch.lastSyncedAt || (now - new Date(ch.lastSyncedAt).getTime() > CACHE_TTL_MS);
       const hasNoVideos = !ch.cachedVideos || ch.cachedVideos.length === 0;
+      const isStale = !ch.lastSyncedAt || (now - new Date(ch.lastSyncedAt).getTime() > CACHE_TTL_MS);
 
-      if (isStale || hasNoVideos) {
-        refreshPromises.push(
-          fetchLatestChannelVideos(ch.channelId, ch.uploadsPlaylist || `UU${ch.channelId.slice(2)}`, 25)
-            .then(async videos => {
-              if (videos.length > 0) {
-                ch.cachedVideos = videos;
-                ch.lastSyncedAt = new Date();
-                await Channel.updateOne(
-                  { _id: ch._id },
-                  { $set: { cachedVideos: videos, lastSyncedAt: new Date() } }
-                );
-              }
-            })
-            .catch(err => console.warn(`Feed sync warning for ${ch.channelTitle}:`, err.message))
-        );
+      if (hasNoVideos) {
+        blockingSyncPromises.push(syncChannel(ch));
+      } else if (isStale) {
+        void syncChannel(ch);
       }
     }
 
-    // Wait for stale channels if any were completely empty
-    if (refreshPromises.length > 0) {
-      await Promise.allSettled(refreshPromises);
+    if (blockingSyncPromises.length > 0) {
+      await Promise.allSettled(blockingSyncPromises);
     }
 
     // Aggregate and deduplicate videos

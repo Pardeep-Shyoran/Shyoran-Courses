@@ -15,7 +15,7 @@ export async function authenticate(req, res, next) {
     }
 
     const payload = jwt.verify(token, config.JWT_SECRET);
-    const user = await User.findById(payload.id).select("-password");
+    const user = await User.findById(payload.id).select("-password").lean();
 
     if (!user) {
       res.clearCookie("token", {

@@ -1,5 +1,51 @@
 import config from "../config/config.js";
 
+const DEFAULT_FETCH_TIMEOUT_MS = 8000;
+const MAX_SHORTS_HEAD_CHECKS = 10;
+const SHORTS_CHECK_BATCH_SIZE = 5;
+const SHORTS_CACHE_MAX = 500;
+const SHORTS_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+const shortCheckCache = new Map();
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function getCachedShortCheck(videoId) {
+  const entry = shortCheckCache.get(videoId);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    shortCheckCache.delete(videoId);
+    return null;
+  }
+  return entry.value;
+}
+
+function setCachedShortCheck(videoId, isShort) {
+  if (shortCheckCache.has(videoId)) {
+    shortCheckCache.delete(videoId);
+  } else if (shortCheckCache.size >= SHORTS_CACHE_MAX) {
+    const oldestKey = shortCheckCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      shortCheckCache.delete(oldestKey);
+    }
+  }
+  shortCheckCache.set(videoId, {
+    value: isShort,
+    expiresAt: Date.now() + SHORTS_CACHE_TTL_MS
+  });
+}
+
 // Helper to extract handle or channel ID from various YouTube URL formats
 export function parseChannelInput(input) {
   if (!input || typeof input !== "string") return { type: "unknown", value: "" };
@@ -68,7 +114,7 @@ export async function resolveChannel(input) {
       }
 
       if (apiUrl) {
-        const res = await fetch(apiUrl);
+        const res = await fetchWithTimeout(apiUrl, {}, 8000);
         if (res.ok) {
           const data = await res.json();
           if (data.items && data.items.length > 0) {
@@ -110,12 +156,12 @@ export async function resolveChannel(input) {
       targetUrl = `https://www.youtube.com/@${parsed.value}`;
     }
 
-    const htmlRes = await fetch(targetUrl, {
+    const htmlRes = await fetchWithTimeout(targetUrl, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept-Language": "en-US,en;q=0.9"
       }
-    });
+    }, 10000);
 
     if (!htmlRes.ok) {
       throw new Error(`YouTube returned status ${htmlRes.status} for channel page.`);
@@ -208,22 +254,49 @@ export function parseDurationSeconds(durationStr) {
 // Authoritative YouTube Short check via HEAD request (returns 200 for shorts, 303 for regular videos)
 export async function checkIsYoutubeShort(videoId) {
   if (!videoId) return false;
+
+  const cached = getCachedShortCheck(videoId);
+  if (cached !== null) {
+    return cached;
+  }
+
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(`https://www.youtube.com/shorts/${videoId}`, {
+    const res = await fetchWithTimeout(`https://www.youtube.com/shorts/${videoId}`, {
       method: "HEAD",
       redirect: "manual",
-      signal: controller.signal,
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
       }
-    });
-    clearTimeout(timeout);
-    return res.status === 200;
+    }, 3500);
+    const isShort = res.status === 200;
+    setCachedShortCheck(videoId, isShort);
+    return isShort;
   } catch {
     return false;
   }
+}
+
+async function resolveShortsBatch(candidates) {
+  const shortMap = new Map();
+  const capped = candidates.slice(0, MAX_SHORTS_HEAD_CHECKS);
+
+  for (let i = 0; i < capped.length; i += SHORTS_CHECK_BATCH_SIZE) {
+    const batch = capped.slice(i, i + SHORTS_CHECK_BATCH_SIZE);
+    const results = await Promise.allSettled(
+      batch.map(async v => {
+        const isShort = await checkIsYoutubeShort(v.youtubeId);
+        return { youtubeId: v.youtubeId, isShort };
+      })
+    );
+
+    for (const res of results) {
+      if (res.status === "fulfilled" && res.value) {
+        shortMap.set(res.value.youtubeId, res.value.isShort);
+      }
+    }
+  }
+
+  return shortMap;
 }
 
 // Detect video format: full video, short, or live stream
@@ -307,7 +380,7 @@ export async function fetchLatestChannelVideos(channelId, uploadsPlaylist, maxRe
   if (apiKey) {
     try {
       const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId=${playlistId}&maxResults=${maxResults}&key=${apiKey}`;
-      const res = await fetch(url);
+      const res = await fetchWithTimeout(url, {}, 8000);
       if (res.ok) {
         const data = await res.json();
         if (data.items && data.items.length > 0) {
@@ -340,8 +413,10 @@ export async function fetchLatestChannelVideos(channelId, uploadsPlaylist, maxRe
           // Enrich with duration, viewCount, snippet, and liveStreamingDetails in batch
           if (videoIds.length > 0) {
             try {
-              const vRes = await fetch(
-                `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,liveStreamingDetails&id=${videoIds.join(",")}&key=${apiKey}`
+              const vRes = await fetchWithTimeout(
+                `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,liveStreamingDetails&id=${videoIds.join(",")}&key=${apiKey}`,
+                {},
+                8000
               );
               if (vRes.ok) {
                 const vData = await vRes.json();
@@ -376,24 +451,22 @@ export async function fetchLatestChannelVideos(channelId, uploadsPlaylist, maxRe
             }
           }
 
-          // Authoritative HEAD checks for candidate videos (<= 180s duration or empty duration)
-          const shortCandidates = videos.filter(
-            v => !v.hasLiveStreamingDetails && v.liveBroadcastContent !== "live" && parseDurationSeconds(v.duration) <= 180
-          );
+          // Capped & batched authoritative HEAD checks for ambiguous candidate videos (<= 180s or unknown duration)
+          const shortCandidates = videos.filter(v => {
+            if (v.hasLiveStreamingDetails || v.liveBroadcastContent === "live") return false;
+            if (parseDurationSeconds(v.duration) > 180) return false;
+            const heuristic = detectVideoFormat({
+              duration: v.duration,
+              title: v.title,
+              description: v.description,
+              liveBroadcastContent: v.liveBroadcastContent,
+              hasLiveStreamingDetails: v.hasLiveStreamingDetails,
+              tags: v.tags
+            });
+            return heuristic === "video";
+          });
 
-          const shortResults = await Promise.allSettled(
-            shortCandidates.map(async v => {
-              const isShort = await checkIsYoutubeShort(v.youtubeId);
-              return { youtubeId: v.youtubeId, isShort };
-            })
-          );
-
-          const shortMap = new Map();
-          for (const res of shortResults) {
-            if (res.status === "fulfilled" && res.value) {
-              shortMap.set(res.value.youtubeId, res.value.isShort);
-            }
-          }
+          const shortMap = await resolveShortsBatch(shortCandidates);
 
           // Assign final videoType format (video, short, live)
           for (const v of videos) {
@@ -422,12 +495,12 @@ export async function fetchLatestChannelVideos(channelId, uploadsPlaylist, maxRe
   // Engine 2: YouTube Official Public Atom RSS Feed (100% Free, Zero Quota)
   try {
     const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`;
-    const rssRes = await fetch(rssUrl, {
+    const rssRes = await fetchWithTimeout(rssUrl, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept": "application/atom+xml,application/xml,text/xml;q=0.9"
       }
-    });
+    }, 8000);
 
     if (!rssRes.ok) {
       throw new Error(`YouTube RSS returned status ${rssRes.status}`);
@@ -478,20 +551,16 @@ export async function fetchLatestChannelVideos(channelId, uploadsPlaylist, maxRe
       });
     }
 
-    // Fast parallel HEAD checks to authoritatively distinguish Shorts in RSS feed
-    const shortHeadResults = await Promise.allSettled(
-      rawVideos.map(async v => {
-        const isShort = await checkIsYoutubeShort(v.youtubeId);
-        return { youtubeId: v.youtubeId, isShort };
-      })
-    );
+    // Capped & batched HEAD checks for ambiguous videos in RSS feed (skip obvious shorts/live)
+    const rssShortCandidates = rawVideos.filter(v => {
+      const heuristic = detectVideoFormat({
+        title: v.title,
+        description: v.description
+      });
+      return heuristic === "video";
+    });
 
-    const rssShortMap = new Map();
-    for (const res of shortHeadResults) {
-      if (res.status === "fulfilled" && res.value) {
-        rssShortMap.set(res.value.youtubeId, res.value.isShort);
-      }
-    }
+    const rssShortMap = await resolveShortsBatch(rssShortCandidates);
 
     const videos = rawVideos.map(v => {
       const isShortAuth = rssShortMap.get(v.youtubeId);

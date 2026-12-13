@@ -4,7 +4,7 @@ import Timetable from "../models/timetable.model.js";
 // @route   GET /api/timetable
 export const getTimetableSlots = async (req, res) => {
   try {
-    const slots = await Timetable.find({ user: req.user._id }).sort({ startTime: 1 });
+    const slots = await Timetable.find({ user: req.user._id }).sort({ startTime: 1 }).lean();
     return res.status(200).json(slots);
   } catch (error) {
     return res.status(500).json({ message: error.message || "Failed to fetch timetable slots." });
@@ -41,7 +41,7 @@ export const createTimetableSlot = async (req, res) => {
 
 // @desc    Update a timetable slot
 // @route   PUT /api/timetable/:id
-export const updateTimetableSlot = async (req, res) => {
+export const updateTimetableSlot = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { title, startTime, endTime, daysOfWeek, category, colorTag, notes } = req.body;
@@ -62,13 +62,14 @@ export const updateTimetableSlot = async (req, res) => {
     await slot.save();
     return res.status(200).json(slot);
   } catch (error) {
+    if (error?.name === "CastError" || error?.name === "ValidationError") return next(error);
     return res.status(500).json({ message: error.message || "Failed to update timetable slot." });
   }
 };
 
 // @desc    Delete a timetable slot
 // @route   DELETE /api/timetable/:id
-export const deleteTimetableSlot = async (req, res) => {
+export const deleteTimetableSlot = async (req, res, next) => {
   try {
     const { id } = req.params;
     const slot = await Timetable.findOneAndDelete({ _id: id, user: req.user._id });
@@ -79,6 +80,7 @@ export const deleteTimetableSlot = async (req, res) => {
 
     return res.status(200).json({ message: "Timetable slot deleted successfully.", id });
   } catch (error) {
+    if (error?.name === "CastError" || error?.name === "ValidationError") return next(error);
     return res.status(500).json({ message: error.message || "Failed to delete timetable slot." });
   }
 };
@@ -95,7 +97,7 @@ function getISTDateStr(date = new Date()) {
 
 // @desc    Toggle completion for a specific date (defaults to today 'YYYY-MM-DD')
 // @route   PATCH /api/timetable/:id/toggle
-export const toggleTimetableSlotDate = async (req, res) => {
+export const toggleTimetableSlotDate = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { dateStr } = req.body; // e.g. "2026-07-28"
@@ -117,6 +119,7 @@ export const toggleTimetableSlotDate = async (req, res) => {
     await slot.save();
     return res.status(200).json(slot);
   } catch (error) {
+    if (error?.name === "CastError" || error?.name === "ValidationError") return next(error);
     return res.status(500).json({ message: error.message || "Failed to toggle slot completion date." });
   }
 };

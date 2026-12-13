@@ -1,5 +1,8 @@
 import Certificate from "../models/certificate.model.js";
 
+const CERTIFICATE_COURSE_SELECT =
+  "title thumbnail description channelTitle playlistId user videos._id videos.title videos.duration videos.channelTitle";
+
 // Fetch all certificates for the logged-in user
 export async function getCertificates(req, res) {
   try {
@@ -7,9 +10,10 @@ export async function getCertificates(req, res) {
     const certificates = await Certificate.find({ user: userId })
       .populate({
         path: "course",
-        select: "title thumbnail description videos channelTitle playlistId user",
+        select: CERTIFICATE_COURSE_SELECT,
       })
-      .sort({ completedAt: -1 });
+      .sort({ completedAt: -1 })
+      .lean();
 
     res.json(certificates);
   } catch (error) {
@@ -25,7 +29,8 @@ export async function getCertificateById(req, res) {
     // Search by certificateId first, then fallback to Mongoose ID
     let certificate = await Certificate.findOne({ certificateId: id })
       .populate("user", "name")
-      .populate("course", "title thumbnail description videos channelTitle playlistId user");
+      .populate("course", CERTIFICATE_COURSE_SELECT)
+      .lean();
 
     if (!certificate) {
       // Check if it's a valid ObjectId
@@ -33,7 +38,8 @@ export async function getCertificateById(req, res) {
       if (isValidObjectId) {
         certificate = await Certificate.findById(id)
           .populate("user", "name")
-          .populate("course", "title thumbnail description videos");
+          .populate("course", CERTIFICATE_COURSE_SELECT)
+          .lean();
       }
     }
 

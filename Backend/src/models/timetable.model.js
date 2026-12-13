@@ -25,4 +25,6 @@ const TimetableSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+TimetableSchema.index({ user: 1 });
+
 export default mongoose.model("Timetable", TimetableSchema);

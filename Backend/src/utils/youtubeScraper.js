@@ -1,5 +1,22 @@
 import config from "../config/config.js";
 
+const DEFAULT_FETCH_TIMEOUT_MS = 10000;
+const VIDEO_META_CACHE_MAX = 500;
+const VIDEO_META_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function extractPlaylistId(url) {
   if (!url) return null;
   const match = url.match(/[?&]list=([^#\&\?]+)/);
@@ -32,7 +49,7 @@ async function fetchFromOfficialApi(playlistId, apiKey) {
   try {
     // 1. Fetch Playlist details (Title, Description, Thumbnail)
     const metaUrl = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${playlistId}&key=${apiKey}`;
-    const metaRes = await fetch(metaUrl);
+    const metaRes = await fetchWithTimeout(metaUrl, {}, 10000);
     if (!metaRes.ok) {
       throw new Error(`YouTube API returned status ${metaRes.status} for playlist metadata.`);
     }
@@ -56,7 +73,7 @@ async function fetchFromOfficialApi(playlistId, apiKey) {
     
     do {
       const itemsUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${playlistId}&key=${apiKey}${nextPageToken ? `&pageToken=${nextPageToken}` : ""}`;
-      const itemsRes = await fetch(itemsUrl);
+      const itemsRes = await fetchWithTimeout(itemsUrl, {}, 10000);
       if (!itemsRes.ok) {
         break; 
       }
@@ -100,7 +117,11 @@ async function fetchFromOfficialApi(playlistId, apiKey) {
       // Batch query videos API for durations, upload dates, channel, views and descriptions
       if (pageVideoIds.length > 0) {
         try {
-          const videoRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${pageVideoIds.join(',')}&key=${apiKey}`);
+          const videoRes = await fetchWithTimeout(
+            `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${pageVideoIds.join(',')}&key=${apiKey}`,
+            {},
+            10000
+          );
           if (videoRes.ok) {
             const videoData = await videoRes.json();
             const videoMap = new Map();
@@ -155,10 +176,42 @@ async function fetchFromOfficialApi(playlistId, apiKey) {
 
 const videoMetaCache = new Map();
 
+function getCachedVideoMeta(videoId) {
+  const entry = videoMetaCache.get(videoId);
+  if (!entry) return null;
+
+  if (Date.now() > entry.expiresAt) {
+    videoMetaCache.delete(videoId);
+    return null;
+  }
+
+  // Refresh LRU order
+  videoMetaCache.delete(videoId);
+  videoMetaCache.set(videoId, entry);
+  return entry.value;
+}
+
+function setCachedVideoMeta(videoId, value) {
+  if (videoMetaCache.has(videoId)) {
+    videoMetaCache.delete(videoId);
+  } else if (videoMetaCache.size >= VIDEO_META_CACHE_MAX) {
+    const oldestKey = videoMetaCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      videoMetaCache.delete(oldestKey);
+    }
+  }
+
+  videoMetaCache.set(videoId, {
+    value,
+    expiresAt: Date.now() + VIDEO_META_CACHE_TTL_MS
+  });
+}
+
 export async function fetchVideoMeta(videoId) {
   if (!videoId) return null;
-  if (videoMetaCache.has(videoId)) {
-    return videoMetaCache.get(videoId);
+  const cached = getCachedVideoMeta(videoId);
+  if (cached) {
+    return cached;
   }
 
   const apiKey = config.YOUTUBE_API_KEY;
@@ -175,7 +228,11 @@ export async function fetchVideoMeta(videoId) {
 
   if (apiKey) {
     try {
-      const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${videoId}&key=${apiKey}`);
+      const res = await fetchWithTimeout(
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${videoId}&key=${apiKey}`,
+        {},
+        8000
+      );
       if (res.ok) {
         const data = await res.json();
         if (data.items && data.items.length > 0) {
@@ -201,7 +258,11 @@ export async function fetchVideoMeta(videoId) {
   // Fallback to oEmbed if title or channelTitle are missing
   if (!meta.title || !meta.channelTitle) {
     try {
-      const oembedRes = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
+      const oembedRes = await fetchWithTimeout(
+        `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
+        {},
+        6000
+      );
       if (oembedRes.ok) {
         const oData = await oembedRes.json();
         if (!meta.title && oData.title) meta.title = oData.title;
@@ -216,12 +277,12 @@ export async function fetchVideoMeta(videoId) {
   // Fallback to public YouTube watch page if publishedAt, viewCount or duration are still missing
   if (!meta.publishedAt || !meta.duration || !meta.viewCount) {
     try {
-      const pageRes = await fetch(`https://www.youtube.com/watch?v=${videoId}`, {
+      const pageRes = await fetchWithTimeout(`https://www.youtube.com/watch?v=${videoId}`, {
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
           "Accept-Language": "en-US,en;q=0.9"
         }
-      });
+      }, 10000);
       if (pageRes.ok) {
         const html = await pageRes.text();
         const dateMatch = html.match(/"datePublished":\s*"([^"]+)"/) || html.match(/"uploadDate":\s*"([^"]+)"/);
@@ -262,7 +323,9 @@ export async function fetchVideoMeta(videoId) {
     }
   }
 
-  videoMetaCache.set(videoId, meta);
+  if (meta.title || meta.publishedAt || meta.duration) {
+    setCachedVideoMeta(videoId, meta);
+  }
   return meta;
 }
 
@@ -319,13 +382,13 @@ export async function scrapePlaylist(playlistIdInput) {
   const url = `https://www.youtube.com/playlist?list=${playlistId}`;
   
   try {
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       headers: {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept-Language": "en-US,en;q=0.9",
         "Cache-Control": "no-cache"
       }
-    });
+    }, 12000);
 
     if (!response.ok) {
       throw new Error(`YouTube returned status ${response.status}`);
@@ -419,7 +482,7 @@ export async function scrapePlaylist(playlistIdInput) {
       continuationCount++;
       try {
         const contUrl = `https://www.youtube.com/youtubei/v1/browse?key=${innertubeApiKey}`;
-        const contRes = await fetch(contUrl, {
+        const contRes = await fetchWithTimeout(contUrl, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -434,7 +497,7 @@ export async function scrapePlaylist(playlistIdInput) {
               }
             }
           })
-        });
+        }, 10000);
 
         if (!contRes.ok) break;
         const contData = await contRes.json();

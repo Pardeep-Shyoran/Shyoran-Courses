@@ -22,4 +22,7 @@ const CourseSchema = new mongoose.Schema({
   notes: { type: String, default: "" } // Course-wide notes
 }, { timestamps: true });
 
+CourseSchema.index({ user: 1, updatedAt: -1 });
+CourseSchema.index({ playlistId: 1 });
+
 export default mongoose.model("Course", CourseSchema);
