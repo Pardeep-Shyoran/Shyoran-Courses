@@ -267,10 +267,12 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
-.featuredCard:hover {
-  transform: translateY(-3px);
-  border-color: rgba(226, 88, 62, 0.4);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+@media (hover: hover) {
+  .featuredCard:hover {
+    transform: translateY(-3px);
+    border-color: rgba(226, 88, 62, 0.4);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  }
 }
 
 .featuredContent {
@@ -342,6 +344,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 44px;
   border-radius: 9999px;
   padding: 0.72rem 1.6rem;
   background: linear-gradient(135deg, #e2583e 0%, #cb462d 100%);
@@ -355,18 +358,20 @@
   transition: all 0.25s ease;
 }
 
-.featuredActionBtn:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
-  box-shadow: 0 10px 26px rgba(226, 88, 62, 0.45);
+@media (hover: hover) {
+  .featuredActionBtn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+    box-shadow: 0 10px 26px rgba(226, 88, 62, 0.45);
+  }
+
+  .featuredActionBtn:hover .btnArrow {
+    transform: translateX(3px);
+  }
 }
 
 .btnArrow {
   transition: transform 0.2s ease;
-}
-
-.featuredActionBtn:hover .btnArrow {
-  transform: translateX(3px);
 }
 
 .featuredImageWrapper {
@@ -400,8 +405,10 @@
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.featuredCard:hover .featuredImage {
-  transform: scale(1.07);
+@media (hover: hover) {
+  .featuredCard:hover .featuredImage {
+    transform: scale(1.07);
+  }
 }
 
 .imageOverlayGradient {
@@ -451,11 +458,13 @@
   outline: none;
 }
 
-.subCard:hover {
-  transform: translateY(-3px);
-  background: rgba(28, 32, 55, 0.92);
-  border-color: rgba(226, 88, 62, 0.38);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+@media (hover: hover) {
+  .subCard:hover {
+    transform: translateY(-3px);
+    background: rgba(28, 32, 55, 0.92);
+    border-color: rgba(226, 88, 62, 0.38);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
+  }
 }
 
 .subCard:focus-visible {
@@ -643,6 +652,45 @@
   }
 }
 
+@media (max-width: 900px) {
+  .tabBar {
+    gap: 0.65rem;
+    padding: 0 0.25rem 0.85rem 0.25rem;
+    margin-bottom: 0;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tabButton {
+    min-width: 190px;
+    min-height: 44px;
+    scroll-snap-align: start;
+  }
+
+  .inactiveTabButton,
+  .activeTabButton {
+    margin-bottom: 0 !important;
+    padding: 0.75rem 1rem;
+    border-radius: 14px !important;
+  }
+
+  .activeTabButton {
+    border: 1.5px solid var(--primary-color) !important;
+    box-shadow: 0 6px 18px rgba(226, 88, 62, 0.2);
+  }
+
+  .leftScoop,
+  .rightScoop {
+    display: none;
+  }
+
+  .mainContainer,
+  .firstTabActive,
+  .lastTabActive {
+    border-radius: 22px !important;
+  }
+}
+
 @media (max-width: 768px) {
   .curatedSection {
     padding: 4.5rem 1rem 5.5rem 1rem;
@@ -652,17 +700,15 @@
     font-size: 2.15rem;
   }
 
-  .tabBar {
-    gap: 0.75rem;
-  }
-
   .tabButton {
-    min-width: 180px;
+    min-width: 175px;
   }
 
-  .mainContainer {
+  .mainContainer,
+  .firstTabActive,
+  .lastTabActive {
     padding: 1.25rem 1.25rem 1.75rem 1.25rem;
-    border-radius: 20px;
+    border-radius: 20px !important;
   }
 
   .featuredCard {
@@ -691,7 +737,7 @@
   .featuredCard {
     flex-direction: column-reverse;
     gap: 1.15rem;
-    padding: 1.35rem;
+    padding: 1.25rem;
   }
 
   .featuredImageWrapper {
@@ -702,5 +748,54 @@
 
   .imageInnerFrame {
     min-height: 160px;
+  }
+}
+
+@media (max-width: 480px) {
+  .curatedSection {
+    padding: 3.5rem 0.9rem 4rem 0.9rem;
+  }
+
+  .sectionHeader {
+    margin-bottom: 2.5rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem;
+  }
+
+  .tabButton {
+    min-width: 165px;
+  }
+
+  .tabLine1,
+  .tabLine2 {
+    font-size: 0.85rem;
+  }
+
+  .tabThumb {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mainContainer,
+  .firstTabActive,
+  .lastTabActive {
+    padding: 1rem;
+    border-radius: 18px !important;
+  }
+
+  .featuredCard {
+    padding: 1.1rem;
+    border-radius: 16px;
+  }
+
+  .featuredActionBtn {
+    width: 100%;
+  }
+
+  .subCard {
+    padding: 1.15rem;
+    border-radius: 14px;
   }
 }

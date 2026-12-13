@@ -349,6 +349,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: auto;
 }
 
@@ -417,5 +419,37 @@
   }
   .sectionHeader h2 {
     font-size: 2.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .features {
+    padding: 3.5rem 0.9rem;
+  }
+  .sectionHeader {
+    margin-bottom: 2.5rem;
+  }
+  .sectionHeader h2 {
+    font-size: 1.75rem;
+  }
+  .sectionHeader p {
+    font-size: 0.95rem;
+  }
+  .bentoCard {
+    padding: 1.25rem;
+    border-radius: 16px;
+  }
+  .cardTop {
+    margin-bottom: 1rem;
+  }
+  .cardContent h3 {
+    font-size: 1.1rem;
+  }
+}
+
+@media (hover: none) {
+  .bentoCard:hover,
+  .bentoCard:hover .iconPill {
+    transform: none;
   }
 }

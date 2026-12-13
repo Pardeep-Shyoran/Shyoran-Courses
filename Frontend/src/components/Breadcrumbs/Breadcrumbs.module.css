@@ -85,3 +85,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+@media (max-width: 768px) {
+  .breadcrumbsContainer {
+    width: 94%;
+    margin-bottom: 1rem;
+    padding: 0.3rem 0.65rem;
+  }
+
+  .breadcrumbLink {
+    min-height: 44px;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.82rem;
+  }
+
+  .label {
+    max-width: 135px;
+  }
+}
+
+@media (max-width: 400px) {
+  .label {
+    max-width: 100px;
+  }
+}

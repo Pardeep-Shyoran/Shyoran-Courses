@@ -8,7 +8,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1rem;
+  overflow-y: auto;
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -28,6 +29,8 @@
   width: 100%;
   max-width: 620px;
   max-height: 90vh;
+  max-height: 90dvh;
+  margin: auto 0;
   overflow-y: auto;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
   padding: 1.75rem;
@@ -87,14 +90,15 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-secondary, #94a3b8);
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
+  flex-shrink: 0;
 }
 
 [data-theme="light"] .closeBtn {
@@ -191,6 +195,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  min-height: 44px;
   padding: 0.65rem 0.75rem;
   border-radius: 10px;
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
@@ -232,6 +237,7 @@
 
 .submitBtn {
   margin-top: 0.5rem;
+  min-height: 44px;
   padding: 0.85rem;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--primary-color, #e2583e) 0%, var(--primary-hover, #cb462d) 100%);
@@ -248,9 +254,11 @@
   gap: 0.5rem;
 }
 
-.submitBtn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(226, 88, 62, 0.48);
+@media (hover: hover) {
+  .submitBtn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(226, 88, 62, 0.48);
+  }
 }
 
 .submitBtn:disabled {
@@ -288,7 +296,7 @@
 
 .presetsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 0.85rem;
 }
 
@@ -309,15 +317,17 @@
   border-color: rgba(15, 18, 29, 0.08);
 }
 
-.presetCard:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: var(--border-hover, rgba(255, 255, 255, 0.16));
-  transform: translateY(-2px);
-}
+@media (hover: hover) {
+  .presetCard:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--border-hover, rgba(255, 255, 255, 0.16));
+    transform: translateY(-2px);
+  }
 
-[data-theme="light"] .presetCard:hover {
-  background: #f5f3ec;
-  border-color: rgba(15, 18, 29, 0.16);
+  [data-theme="light"] .presetCard:hover {
+    background: #f5f3ec;
+    border-color: rgba(15, 18, 29, 0.16);
+  }
 }
 
 .presetHeader {
@@ -370,7 +380,8 @@
 
 .subscribeBtn {
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
   border-radius: 10px;
   border: 1px solid rgba(226, 88, 62, 0.35);
   background: rgba(226, 88, 62, 0.1);
@@ -393,6 +404,10 @@
 
 .subscribedBadge {
   width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.5rem 0.75rem;
   border-radius: 10px;
   border: 1px solid rgba(16, 185, 129, 0.3);
@@ -401,4 +416,28 @@
   font-size: 0.8rem;
   font-weight: 600;
   text-align: center;
+}
+
+@media (max-width: 768px) {
+  .input,
+  .select {
+    font-size: max(16px, 1rem);
+  }
+}
+
+@media (max-width: 540px) {
+  .overlay {
+    padding: 10px;
+  }
+
+  .modal {
+    padding: 1.15rem;
+    border-radius: 16px;
+    gap: 1rem;
+    max-height: 94dvh;
+  }
+
+  .categoryPills {
+    grid-template-columns: 1fr;
+  }
 }
