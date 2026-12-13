@@ -10,6 +10,7 @@ const DashboardChecklist = ({ streak, trackerStats, trackerLoading }) => {
   const [newTodoText, setNewTodoText] = useState('')
   const [todoSubmitting, setTodoSubmitting] = useState(false)
   const [activeSubTab, setActiveSubTab] = useState('timetable') // 'timetable' or 'todos'
+  const [selectedHeatmapDay, setSelectedHeatmapDay] = useState(null)
 
   useEffect(() => {
     const fetchTodos = async () => {
@@ -213,15 +214,46 @@ const DashboardChecklist = ({ streak, trackerStats, trackerLoading }) => {
                     ? `${formattedDate}: 🛡️ Protected by 2-Day Streak Extension (Frozen Day)`
                     : `${formattedDate}: ${day.count} ${day.count === 1 ? 'activity' : 'activities'} logged`
 
+                  const isSelected = selectedHeatmapDay?.dateStr === day.dateStr
+
                   return (
-                    <div 
-                      key={day.dateStr} 
-                      className={`${styles.heatmapCell} ${lvlClass}`}
+                    <button
+                      type="button"
+                      key={day.dateStr}
+                      className={`${styles.heatmapCell} ${lvlClass} ${isSelected ? styles.heatmapCellSelected : ''}`}
                       title={tooltipText}
-                    ></div>
+                      aria-label={tooltipText}
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        setSelectedHeatmapDay(prev =>
+                          prev?.dateStr === day.dateStr
+                            ? null
+                            : { dateStr: day.dateStr, text: tooltipText }
+                        )
+                      }
+                    />
                   )
                 })}
               </div>
+            </div>
+          )}
+
+          {!trackerLoading && (
+            <div className={styles.heatmapReadout} aria-live="polite">
+              <span>
+                {selectedHeatmapDay
+                  ? selectedHeatmapDay.text
+                  : 'Tap any square to inspect daily activity'}
+              </span>
+              {selectedHeatmapDay && (
+                <button
+                  type="button"
+                  className={styles.heatmapReadoutClear}
+                  onClick={() => setSelectedHeatmapDay(null)}
+                >
+                  Clear
+                </button>
+              )}
             </div>
           )}
         </div>

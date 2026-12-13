@@ -129,11 +129,13 @@
 .resumeInfo {
   flex: 1;
   min-width: 0;
+  width: 100%;
 }
 
 .resumeBadgeRow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 6px;
 }
@@ -202,9 +204,8 @@
   font-size: 0.85rem;
   color: var(--text-secondary);
   margin-bottom: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .lessonIndex {
@@ -215,8 +216,10 @@
 
 .lessonTitle {
   color: var(--text-secondary);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lessonDuration {
@@ -228,11 +231,13 @@
 .progressRow {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
 }
 
 .progressBarTrack {
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
   max-width: 320px;
   height: 6px;
   background: rgba(255, 255, 255, 0.08);
@@ -273,6 +278,42 @@
   .resumeActions {
     width: 100%;
     justify-content: space-between;
+  }
+  .resumeBtn {
+    min-height: 44px;
+    justify-content: center;
+    flex: 1;
+  }
+  .dismissBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .resumeHeroBanner {
+    padding: 1rem;
+  }
+  .resumeTitle {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .resumeLesson {
+    flex-wrap: wrap;
+  }
+  .lessonTitle {
+    white-space: normal;
+    word-break: break-word;
+  }
+}
+
+@media (pointer: coarse) {
+  .resumeBtn {
+    min-height: 44px;
+  }
+  .dismissBtn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

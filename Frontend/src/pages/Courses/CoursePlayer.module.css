@@ -6,6 +6,19 @@
   min-height: calc(100vh - 120px);
 }
 
+@media (max-width: 768px) {
+  .container {
+    width: 100%;
+    padding: 12px 12px 44px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 10px 10px 40px 10px;
+  }
+}
+
 /* Player Header Wrapper */
 .playerHeaderWrapper {
   margin-bottom: 20px;
@@ -63,6 +76,8 @@
   align-items: center;
   gap: 6px;
   font-size: 0.825rem;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .playerBreadcrumbLink {
@@ -73,6 +88,7 @@
   text-decoration: none;
   font-weight: 500;
   transition: color 0.2s ease;
+  flex-shrink: 0;
 }
 
 .playerBreadcrumbLink:hover {
@@ -82,6 +98,7 @@
 .playerBreadcrumbSep {
   color: var(--text-tertiary);
   opacity: 0.5;
+  flex-shrink: 0;
 }
 
 .playerBreadcrumbCurrent {
@@ -90,7 +107,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 400px;
+  min-width: 0;
+  max-width: 100%;
 }
 .shortcutBtn {
   display: inline-flex;
@@ -167,24 +185,26 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex: 1;
-  min-width: 260px;
+  flex: 1 1 260px;
+  min-width: 0;
 }
 
 .playerTitleRow {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .playerCourseTitle {
   font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
-  font-size: 1.35rem;
+  font-size: clamp(1.1rem, 3.6vw, 1.35rem);
   font-weight: 800;
   color: var(--text-primary);
   margin: 0;
   line-height: 1.3;
   letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 
 .playerBadges {
@@ -241,7 +261,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 280px;
+  width: min(100%, 280px);
   flex-shrink: 0;
 }
 
@@ -496,12 +516,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   background: linear-gradient(135deg, rgba(226, 88, 62, 0.18) 0%, rgba(234, 158, 36, 0.12) 100%);
   border: 1px solid var(--primary-color);
   border-radius: 12px;
   padding: 12px 18px;
   margin: 14px 24px 0 24px;
-  gap: 16px;
+  gap: 12px 16px;
   animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -512,6 +533,7 @@
   font-size: 0.88rem;
   color: var(--text-primary);
   min-width: 0;
+  flex: 1 1 200px;
 }
 
 .countdownSpinner {
@@ -535,6 +557,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
   max-width: 280px;
 }
 
@@ -711,6 +734,7 @@
   color: var(--text-primary);
   margin-bottom: 4px;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .videoDurationBadge {
@@ -1042,6 +1066,10 @@
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   font-family: inherit;
   white-space: nowrap;
+}
+
+.mobileOnlyTab {
+  display: none;
 }
 
 .tabHeader svg {
@@ -1541,6 +1569,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -1613,7 +1642,7 @@
 
 .extractedLinkGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 10px;
 }
 
@@ -1737,6 +1766,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 10px;
 }
 
@@ -1939,12 +1970,23 @@
 }
 
 .checkCheckbox {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.checkCheckboxVisual {
   width: 20px;
   height: 20px;
   border-radius: 50%;
   border: 2px solid var(--border-color);
   background: var(--bg-primary);
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1952,15 +1994,13 @@
   font-weight: bold;
   font-size: 0.75rem;
   transition: var(--transition);
-  flex-shrink: 0;
-  margin-top: 2px;
 }
 
-.checkCheckbox:hover {
+.checkCheckbox:hover .checkCheckboxVisual {
   border-color: var(--primary-color);
 }
 
-.checkCheckbox.checked {
+.checkCheckbox.checked .checkCheckboxVisual {
   background: var(--success);
   border-color: var(--success);
   color: #111827;
@@ -2078,31 +2118,264 @@
 
 @media (max-width: 1100px) {
   .workspaceGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
 
   .sidebarDirectory {
     position: static;
-    max-height: 500px;
+    max-height: none;
     order: 2;
+  }
+
+  .videoListWrapper {
+    max-height: 460px;
+  }
+}
+
+@media (max-width: 900px) {
+  .mobileOnlyTab {
+    display: inline-flex;
+  }
+
+  .desktopSidebarWrapper {
+    display: none;
+  }
+
+  .mobileLessonsTabWrapper .sidebarDirectory {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  .mobileLessonsTabWrapper .videoListWrapper {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  .playerProgressBox {
+    width: 100%;
+  }
+
+  .sidebarSearchInput,
+  .notesTextarea,
+  .settingsForm input,
+  .settingsForm textarea,
+  .chatInput {
+    font-size: 16px;
+  }
+
+  .sidebarSearchInput {
+    padding-right: 46px;
+  }
+
+  .backBtn,
+  .tabHeader,
+  .lessonNavBtn,
+  .toggleCompleteBtn,
+  .iconControlBtn,
+  .cancelCountdownBtn,
+  .playNextNowBtn,
+  .sidebarFilterPill,
+  .syncBtn,
+  .enrollBannerBtn,
+  .saveSettingsBtn,
+  .deleteCourseBtn,
+  .summaryImportBtn,
+  .generateSummaryBtn,
+  .quickPromptBtn,
+  .chatSendBtn,
+  .youtubeWatchLink,
+  .toolbarBtn,
+  .saveOrderBtn,
+  .cancelReorderBtn,
+  .certViewBtn,
+  .certPreviewBtn,
+  .saveNotesBtn,
+  .autoplaySwitchLabel {
+    min-height: 44px;
+  }
+
+  .checkCheckbox {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px -4px -10px -10px;
+  }
+
+  .reorderArrowBtn,
+  .sidebarSearchClear,
+  .closeDescBtn {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
 @media (max-width: 600px) {
+  .playerContextBar {
+    padding: 14px;
+    gap: 14px;
+    border-radius: 16px;
+  }
+
+  .mainWorkstation {
+    border-radius: 16px;
+  }
+
   .videoHeader {
     flex-direction: column;
     align-items: stretch;
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .videoHeaderActions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .actionControlsRow {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .lessonNavBtn {
+    flex: 0 0 auto;
+    justify-content: center;
   }
 
   .toggleCompleteBtn {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
+    justify-content: center;
     text-align: center;
+    padding: 8px 12px;
+  }
+
+  .iconControlBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .autoplayCountdownBanner {
+    margin: 12px 14px 0 14px;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .countdownNextTitle {
+    max-width: 100%;
+  }
+
+  .tabHeaders {
+    padding: 8px 10px;
   }
 
   .tabHeader {
     padding: 10px 12px;
     font-size: 0.8rem;
+  }
+
+  .tabContent {
+    padding: 14px;
+  }
+
+  .enrollBanner {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .enrollBannerBtn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .tabContent {
+    padding: 12px;
+  }
+
+  .extractedLinksContainer,
+  .activeVideoCard {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .lessonNavBtn {
+    padding: 8px 9px;
+    font-size: 0.76rem;
+  }
+
+  .toggleCompleteBtn {
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .shortcutBtn {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .backBtn,
+  .tabHeader,
+  .lessonNavBtn,
+  .toggleCompleteBtn,
+  .iconControlBtn,
+  .cancelCountdownBtn,
+  .playNextNowBtn,
+  .sidebarFilterPill,
+  .syncBtn,
+  .enrollBannerBtn,
+  .saveSettingsBtn,
+  .deleteCourseBtn,
+  .summaryImportBtn,
+  .generateSummaryBtn,
+  .quickPromptBtn,
+  .chatSendBtn,
+  .youtubeWatchLink,
+  .toolbarBtn,
+  .saveOrderBtn,
+  .cancelReorderBtn,
+  .certViewBtn,
+  .certPreviewBtn,
+  .saveNotesBtn,
+  .autoplaySwitchLabel {
+    min-height: 44px;
+  }
+
+  .checkCheckbox {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -10px -4px -10px -10px;
+  }
+
+  .reorderArrowBtn,
+  .sidebarSearchClear,
+  .closeDescBtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .switchTrack {
+    width: 40px;
+    height: 22px;
+  }
+
+  .switchThumb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .switchTrackActive .switchThumb {
+    transform: translateX(18px);
   }
 }
 
@@ -2111,6 +2384,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   background: linear-gradient(135deg, rgba(226, 88, 62, 0.12) 0%, rgba(234, 158, 36, 0.08) 100%);
   border: 1px solid rgba(226, 88, 62, 0.25);
   padding: 16px 24px;
@@ -2132,6 +2406,8 @@
   color: var(--text-primary);
   font-size: 0.95rem;
   line-height: 1.5;
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .bannerIcon {
@@ -2140,6 +2416,10 @@
 }
 
 .enrollBannerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: var(--primary-color);
   color: #ffffff;
   border: none;
@@ -2251,7 +2531,8 @@
 
 .aiSubHeaders {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 12px;
 }
@@ -2263,7 +2544,8 @@
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 6px 12px;
+  padding: 8px 12px;
+  min-height: 40px;
   border-radius: 6px;
   transition: var(--transition);
 }
@@ -2282,7 +2564,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 400px;
+  min-height: 320px;
+  min-width: 0;
 }
 
 /* AI Chat section */
@@ -2290,7 +2573,8 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  height: 500px; /* fixed height for chat scroll container */
+  height: min(500px, 60dvh);
+  min-height: 320px;
 }
 
 .chatHistory {
@@ -2469,10 +2753,12 @@
 .chatForm {
   display: flex;
   gap: 8px;
+  min-width: 0;
 }
 
 .chatInput {
   flex: 1;
+  min-width: 0;
   padding: 12px 16px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -2606,6 +2892,7 @@
 
 .summaryImportBtns {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

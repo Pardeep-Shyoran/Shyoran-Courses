@@ -541,6 +541,18 @@ const CoursePlayer = () => {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [handleNextVideo, handlePrevVideo, activeVideo, isOwner, handleToggleWatched, handleToggleTheatre, handleCancelCountdown])
 
+  // Reset mobile-only 'lessons' tab back to 'notes' if viewport widens above 900px
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)')
+    const handleChange = (e) => {
+      if (!e.matches) {
+        setActiveTab(prev => (prev === 'lessons' ? 'notes' : prev))
+      }
+    }
+    mq.addEventListener('change', handleChange)
+    return () => mq.removeEventListener('change', handleChange)
+  }, [])
+
   // Total and Remaining Course Duration Metrics
   const courseDurations = useMemo(() => {
     return calculateCourseDurations(course?.videos || [])
@@ -808,6 +820,30 @@ const CoursePlayer = () => {
   const totalCount = videos.length
   const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
 
+  const sidebarProps = {
+    course,
+    activeVideo,
+    isOwner,
+    selectVideo,
+    handleToggleWatched,
+    completedCount,
+    totalCount,
+    completionPercentage,
+    handleRefreshPlaylist,
+    refreshing,
+    localVideos,
+    isReordering,
+    isReversed,
+    handleToggleReverse,
+    handleStartReordering,
+    handleSaveOrder,
+    handleCancelReordering,
+    handleMoveVideo,
+    handleShowCertificate,
+    totalDurationFormatted: courseDurations.totalFormatted,
+    remainingDurationFormatted: courseDurations.remainingFormatted,
+  }
+
   return (
     <div className={styles.container}>
       <PlayerHeader 
@@ -853,6 +889,24 @@ const CoursePlayer = () => {
 
               {/* Workstation Tab Headers */}
               <div className={styles.tabHeaders} role="tablist">
+                <button
+                  role="tab"
+                  aria-selected={activeTab === 'lessons'}
+                  className={`${styles.tabHeader} ${styles.mobileOnlyTab} ${activeTab === 'lessons' ? styles.activeTab : ''}`}
+                  onClick={() => setActiveTab('lessons')}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                  </svg>
+                  <span>Lessons</span>
+                  <span className={styles.tabMicroPill}>{completedCount}/{totalCount}</span>
+                </button>
+
                 <button
                   role="tab"
                   aria-selected={activeTab === 'notes'}
@@ -930,6 +984,12 @@ const CoursePlayer = () => {
 
               {/* Workstation Tab Content */}
               <div className={styles.tabContent}>
+                {activeTab === 'lessons' && (
+                  <div className={styles.mobileLessonsTabWrapper}>
+                    <PlayerSidebar {...sidebarProps} />
+                  </div>
+                )}
+
                 {activeTab === 'notes' && (
                   <PlayerNotesTab 
                     isOwner={isOwner}
@@ -1011,29 +1071,9 @@ const CoursePlayer = () => {
         </div>
 
         {/* RIGHT COLUMN: Playlist Sidebar Directory */}
-        <PlayerSidebar 
-          course={course}
-          activeVideo={activeVideo}
-          isOwner={isOwner}
-          selectVideo={selectVideo}
-          handleToggleWatched={handleToggleWatched}
-          completedCount={completedCount}
-          totalCount={totalCount}
-          completionPercentage={completionPercentage}
-          handleRefreshPlaylist={handleRefreshPlaylist}
-          refreshing={refreshing}
-          localVideos={localVideos}
-          isReordering={isReordering}
-          isReversed={isReversed}
-          handleToggleReverse={handleToggleReverse}
-          handleStartReordering={handleStartReordering}
-          handleSaveOrder={handleSaveOrder}
-          handleCancelReordering={handleCancelReordering}
-          handleMoveVideo={handleMoveVideo}
-          handleShowCertificate={handleShowCertificate}
-          totalDurationFormatted={courseDurations.totalFormatted}
-          remainingDurationFormatted={courseDurations.remainingFormatted}
-        />
+        <div className={activeVideo ? styles.desktopSidebarWrapper : undefined}>
+          <PlayerSidebar {...sidebarProps} />
+        </div>
       </div>
 
       {earnedCert && (

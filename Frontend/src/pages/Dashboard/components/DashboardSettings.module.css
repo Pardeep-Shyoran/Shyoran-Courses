@@ -83,7 +83,10 @@
 
 @media (max-width: 960px) {
   .settingsLayout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settingsSidebar {
+    position: static;
   }
 }
 
@@ -299,6 +302,7 @@
   gap: 16px;
   padding-bottom: 18px;
   border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
 }
 
 .sectionHeaderTitle {
@@ -619,6 +623,7 @@
   border: 1px solid var(--border-color);
   border-radius: 14px;
   gap: 16px;
+  flex-wrap: wrap;
   transition: border-color 0.2s ease;
 }
 
@@ -706,6 +711,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .timeInput {
@@ -773,6 +779,7 @@
   padding-top: 18px;
   border-top: 1px solid var(--border-color);
   margin-top: 8px;
+  flex-wrap: wrap;
 }
 
 .saveSectionBtn {
@@ -1151,5 +1158,57 @@
   background: var(--primary-color);
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(226, 88, 62, 0.35);
+}
+
+@media (max-width: 768px) {
+  .sectionCard {
+    padding: 18px;
+  }
+  .formInput,
+  .formSelect,
+  .formTextarea,
+  .timeInput {
+    font-size: 16px;
+  }
+  .navMenuItem,
+  .goalPillBtn,
+  .interestTag,
+  .saveSectionBtn,
+  .resetBtn,
+  .dangerBtn,
+  .exportBtn,
+  .testNotificationBtn,
+  .modalCancelBtn,
+  .modalConfirmDangerBtn {
+    min-height: 44px;
+  }
+  .themePillBtn {
+    min-height: 38px;
+    padding: 6px 12px;
+  }
+  .modalBox {
+    padding: 20px;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .navMenuItem,
+  .goalPillBtn,
+  .interestTag,
+  .saveSectionBtn,
+  .resetBtn,
+  .dangerBtn,
+  .exportBtn,
+  .testNotificationBtn,
+  .modalCancelBtn,
+  .modalConfirmDangerBtn {
+    min-height: 44px;
+  }
+  .colorChipBtn {
+    width: 40px;
+    height: 40px;
+  }
 }
 

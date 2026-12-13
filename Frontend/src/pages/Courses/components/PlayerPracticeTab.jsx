@@ -211,7 +211,7 @@ const PlayerPracticeTab = ({ isOwner, activeVideo, course, handleEnroll }) => {
               <p className={styles.resultFeedback}>
                 You reviewed {reviewedCount} flashcards. You mastered {masteredCount} of them!
               </p>
-              <div style={{ display: 'flex', gap: '12px' }}>
+              <div className={styles.resultActions}>
                 <button onClick={startFlashcards} className={styles.nextBtn}>Restart Deck</button>
                 <button onClick={resetMode} className={styles.retakeBtn}>Exit Mode</button>
               </div>
@@ -307,7 +307,7 @@ const PlayerPracticeTab = ({ isOwner, activeVideo, course, handleEnroll }) => {
                     ? "Great job! You have a solid grasp of the concepts."
                     : "Good try! Consider reviewing the notes or auto-summary to reinforce your learning."}
               </p>
-              <div style={{ display: 'flex', gap: '12px' }}>
+              <div className={styles.resultActions}>
                 <button onClick={startQuiz} className={styles.nextBtn}>Retake Quiz</button>
                 <button onClick={resetMode} className={styles.retakeBtn}>Exit Practice</button>
               </div>
