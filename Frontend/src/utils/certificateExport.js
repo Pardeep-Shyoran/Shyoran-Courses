@@ -1,5 +1,4 @@
-// Certificate PDF exporter utility using jsPDF
-import { jsPDF } from 'jspdf'
+// Certificate PDF exporter utility using lazy-loaded jsPDF
 import { QUICK_IMPORT_PRESETS } from '../data/quickImportPresets'
 
 /**
@@ -66,10 +65,12 @@ export function resolveChannelName(course) {
  * Builds and returns the jsPDF document object for a certificate
  * @param {Object} certificate - Certificate data object
  * @param {string} studentNameFallback - Fallback name if user object is not fully populated
- * @returns {{ doc: jsPDF, fileName: string }}
+ * @returns {Promise<{ doc: import('jspdf').jsPDF, fileName: string } | null>}
  */
-export function createCertificatePdfDocument(certificate, studentNameFallback) {
+export async function createCertificatePdfDocument(certificate, studentNameFallback) {
   if (!certificate) return null
+
+  const { jsPDF } = await import('jspdf')
 
   const {
     certificateId,
@@ -417,8 +418,8 @@ export function createCertificatePdfDocument(certificate, studentNameFallback) {
  * @param {Object} certificate - Certificate data object
  * @param {string} studentNameFallback - Fallback name
  */
-export function exportCertificatePDF(certificate, studentNameFallback) {
-  const result = createCertificatePdfDocument(certificate, studentNameFallback)
+export async function exportCertificatePDF(certificate, studentNameFallback) {
+  const result = await createCertificatePdfDocument(certificate, studentNameFallback)
   if (!result) return
   result.doc.save(result.fileName)
 }
@@ -428,8 +429,8 @@ export function exportCertificatePDF(certificate, studentNameFallback) {
  * @param {Object} certificate - Certificate data object
  * @param {string} studentNameFallback - Fallback name
  */
-export function printCertificatePDF(certificate, studentNameFallback) {
-  const result = createCertificatePdfDocument(certificate, studentNameFallback)
+export async function printCertificatePDF(certificate, studentNameFallback) {
+  const result = await createCertificatePdfDocument(certificate, studentNameFallback)
   if (!result) return
   const { doc } = result
 
@@ -447,6 +448,7 @@ export function printCertificatePDF(certificate, studentNameFallback) {
   const printWindow = window.open(blobUrl, '_blank')
   if (printWindow) {
     printWindow.focus()
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
   } else {
     // Fallback using hidden iframe if popup is blocked
     const iframe = document.createElement('iframe')
@@ -458,13 +460,36 @@ export function printCertificatePDF(certificate, studentNameFallback) {
     iframe.style.border = 'none'
     iframe.src = blobUrl
 
+    let cleaned = false
+    const cleanup = () => {
+      if (cleaned) return
+      cleaned = true
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe)
+      }
+      URL.revokeObjectURL(blobUrl)
+    }
+
+    iframe.onerror = cleanup
+
     iframe.onload = () => {
       setTimeout(() => {
         try {
-          iframe.contentWindow.focus()
-          iframe.contentWindow.print()
+          const frameWindow = iframe.contentWindow
+          if (frameWindow) {
+            frameWindow.addEventListener('afterprint', cleanup, { once: true })
+            frameWindow.focus()
+            frameWindow.print()
+            setTimeout(cleanup, 60000)
+          } else {
+            cleanup()
+          }
         } catch {
+          if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe)
+          }
           window.location.href = blobUrl
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
         }
       }, 300)
     }

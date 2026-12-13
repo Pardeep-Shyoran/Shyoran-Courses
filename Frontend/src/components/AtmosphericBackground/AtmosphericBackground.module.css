@@ -134,12 +134,24 @@
 @media (max-width: 768px) {
   .warmSpotlight {
     height: 380px;
-    filter: blur(45px);
+    filter: blur(28px);
+    animation-play-state: paused;
+    will-change: auto;
   }
   
   .indigoDepth {
     height: 360px;
-    filter: blur(55px);
+    filter: blur(32px);
+    animation-play-state: paused;
+    will-change: auto;
+  }
+
+  .focused .warmSpotlight {
+    filter: blur(24px);
+  }
+
+  .focused .indigoDepth {
+    filter: blur(28px);
   }
 
   .indigoSecondary {
@@ -149,7 +161,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .warmSpotlight,
-  .indigoDepth {
+  .indigoDepth,
+  .indigoSecondary {
     animation: none;
+    will-change: auto;
+  }
+
+  .dotMatrix {
+    transition: none;
   }
 }
